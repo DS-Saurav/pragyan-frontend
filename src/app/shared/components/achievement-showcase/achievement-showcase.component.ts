@@ -24,6 +24,7 @@ import {
 } from '@lucide/angular';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SchoolContentService } from '../../../core/services/school-content.service';
 import {
   ACHIEVEMENT_CATEGORIES,
   type AchievementFilter,
@@ -55,6 +56,7 @@ export class AchievementShowcaseComponent {
   private readonly hostRef = inject(ElementRef<HTMLElement>);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly content = inject(SchoolContentService);
   private gsapCtx: gsap.Context | null = null;
 
   readonly limit = input<number | null>(null);
@@ -65,12 +67,50 @@ export class AchievementShowcaseComponent {
   protected readonly activeCategory = signal<AchievementFilter>('All Achievements');
   protected readonly selectedAchievement = signal<StudentAchievement | null>(null);
 
+  protected readonly achievements = computed<StudentAchievement[]>(() => {
+    const galleryCats = this.content.homeGalleryCategories();
+    const achievementCat = galleryCats.find((c) =>
+      `${c.slug} ${c.name}`.toLowerCase().includes('achiev'),
+    );
+
+    return STUDENT_ACHIEVEMENTS.map((item, idx) => {
+      if (achievementCat && achievementCat.photos.length > 0) {
+        const photo = achievementCat.photos[idx % achievementCat.photos.length];
+        return {
+          ...item,
+          image: photo.url,
+          alt: photo.alt || item.alt,
+          isDemo: false,
+        };
+      }
+
+      const categoryKeywords = item.category.toLowerCase().split(/\s+|&/).filter((w) => w.length > 2);
+      const matchedCat = galleryCats.find((c) => {
+        const hay = `${c.slug} ${c.name}`.toLowerCase();
+        return categoryKeywords.some((kw) => hay.includes(kw)) && c.photos.length > 0;
+      });
+
+      if (matchedCat) {
+        const photo = matchedCat.photos[idx % matchedCat.photos.length];
+        return {
+          ...item,
+          image: photo.url,
+          alt: photo.alt || item.alt,
+          isDemo: false,
+        };
+      }
+
+      return item;
+    });
+  });
+
   protected readonly filteredAchievements = computed(() => {
     const category = this.activeCategory();
+    const source = this.achievements();
     const list =
       category === 'All Achievements'
-        ? STUDENT_ACHIEVEMENTS
-        : STUDENT_ACHIEVEMENTS.filter((item) => item.category === category);
+        ? source
+        : source.filter((item) => item.category === category);
     const max = this.limit();
     return max !== null ? list.slice(0, max) : list;
   });
@@ -93,6 +133,8 @@ export class AchievementShowcaseComponent {
   });
 
   constructor() {
+    this.content.loadHomepage();
+
     afterNextRender(() => {
       this.initEntranceAnimation();
     });

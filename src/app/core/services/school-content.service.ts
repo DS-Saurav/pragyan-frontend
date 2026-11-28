@@ -75,7 +75,12 @@ export class SchoolContentService {
     }[]
   >([]);
 
+  private homepageRequested = false;
+
   loadHomepage(): void {
+    if (this.homepageRequested) return;
+    this.homepageRequested = true;
+
     this.http
       .get<{
         heroSlides?: { src: string; alt: string }[];
