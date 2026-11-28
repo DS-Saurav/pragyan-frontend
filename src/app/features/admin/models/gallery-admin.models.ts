@@ -64,7 +64,7 @@ export interface AdminGalleryAlbum {
   title: string;
   slug: string;
   description: string | null;
-  cover_image: string | null;
+  cover_image_id: number | null;
   cover_url: string | null;
   event_date: string | null;
   is_active: boolean;

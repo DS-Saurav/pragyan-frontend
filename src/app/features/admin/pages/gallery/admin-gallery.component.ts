@@ -2,11 +2,9 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import {
-  LucideArrowDown,
   LucideArrowLeft,
-  LucideArrowUp,
-  LucideExternalLink,
   LucideFolderPlus,
   LucideImage,
   LucideImages,
@@ -14,14 +12,9 @@ import {
   LucidePlus,
   LucideStar,
   LucideTrash2,
-  LucideUpload,
   LucideX,
 } from '@lucide/angular';
-import {
-  AdminGalleryAlbum,
-  AdminGalleryCategory,
-  AdminGalleryPhoto,
-} from '../../models/gallery-admin.models';
+import { AdminGalleryAlbum, AdminGalleryCategory } from '../../models/gallery-admin.models';
 import { AdminFlashService } from '../../services/admin-flash.service';
 import { AdminGalleryService } from '../../services/admin-gallery.service';
 import { AdminBadgeComponent } from '../../shared/admin-badge.component';
@@ -34,20 +27,17 @@ import { AdminPageHeaderComponent } from '../../shared/admin-page-header.compone
   imports: [
     DatePipe,
     FormsModule,
+    RouterLink,
     AdminPageHeaderComponent,
     AdminBadgeComponent,
     AdminEmptyStateComponent,
     LucidePlus,
     LucideFolderPlus,
     LucideImage,
-    LucideExternalLink,
     LucidePencil,
     LucideStar,
     LucideArrowLeft,
-    LucideArrowUp,
-    LucideArrowDown,
     LucideTrash2,
-    LucideUpload,
     LucideX,
   ],
   templateUrl: './admin-gallery.component.html',
@@ -56,6 +46,7 @@ import { AdminPageHeaderComponent } from '../../shared/admin-page-header.compone
 export class AdminGalleryComponent {
   private readonly api = inject(AdminGalleryService);
   private readonly flash = inject(AdminFlashService);
+  private readonly router = inject(Router);
 
   protected readonly emptyIcon = LucideImages;
   protected readonly loading = signal(true);
@@ -74,17 +65,11 @@ export class AdminGalleryComponent {
   protected readonly formCategoryId = signal<number | null>(null);
   protected readonly formEventDate = signal(new Date().toISOString().slice(0, 10));
   protected readonly formIsActive = signal(true);
-  protected readonly formCoverFile = signal<File | null>(null);
 
   // Selected album editor
   protected readonly selectedAlbum = signal<AdminGalleryAlbum | null>(null);
+  protected readonly editorMode = signal<'details'>('details');
   protected readonly busy = signal(false);
-
-  // Photo upload
-  protected readonly uploadingPhotos = signal(false);
-  protected readonly selectedPhotoFiles = signal<File[]>([]);
-  protected readonly photoAlt = signal('');
-  protected readonly photoCaption = signal('');
 
   // Category modal
   protected readonly categoriesOpen = signal(false);
@@ -119,13 +104,7 @@ export class AdminGalleryComponent {
     this.formCategoryId.set(null);
     this.formEventDate.set(new Date().toISOString().slice(0, 10));
     this.formIsActive.set(true);
-    this.formCoverFile.set(null);
     this.createOpen.set(true);
-  }
-
-  protected onCoverSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.formCoverFile.set(input.files?.[0] ?? null);
   }
 
   protected submitCreate(): void {
@@ -141,8 +120,7 @@ export class AdminGalleryComponent {
         this.savingAlbum.set(false);
         this.createOpen.set(false);
         this.flash.success(res.message);
-        this.loadAlbums(1);
-        this.openEditor(res.album.id);
+        void this.router.navigate(['/admin/gallery', res.album.id]);
       },
       error: (err) => {
         this.savingAlbum.set(false);
@@ -151,7 +129,8 @@ export class AdminGalleryComponent {
     });
   }
 
-  protected openEditor(albumId: number): void {
+  protected openEditor(albumId: number, mode: 'details' = 'details'): void {
+    this.editorMode.set(mode);
     this.busy.set(true);
     this.api.getAlbum(albumId).subscribe({
       next: (res) => {
@@ -163,7 +142,6 @@ export class AdminGalleryComponent {
         this.formCategoryId.set(res.album.category_id);
         this.formEventDate.set(res.album.event_date ?? '');
         this.formIsActive.set(res.album.is_active);
-        this.formCoverFile.set(null);
         this.busy.set(false);
       },
       error: (err) => {
@@ -192,7 +170,6 @@ export class AdminGalleryComponent {
       next: (res) => {
         this.savingAlbum.set(false);
         this.selectedAlbum.set(res.album);
-        this.formCoverFile.set(null);
         this.flash.success(res.message);
       },
       error: (err) => {
@@ -216,84 +193,6 @@ export class AdminGalleryComponent {
       error: (err) => {
         this.busy.set(false);
         this.flash.error(this.extractError(err, 'Could not delete album.'));
-      },
-    });
-  }
-
-  protected onPhotosSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.selectedPhotoFiles.set(input.files ? Array.from(input.files) : []);
-  }
-
-  protected uploadPhotos(): void {
-    const album = this.selectedAlbum();
-    const files = this.selectedPhotoFiles();
-    if (!album || files.length === 0) {
-      this.flash.error('Please select one or more image files.');
-      return;
-    }
-
-    const fd = new FormData();
-    for (const file of files) {
-      fd.append('images[]', file);
-    }
-    if (this.photoAlt().trim()) fd.append('alt', this.photoAlt().trim());
-    if (this.photoCaption().trim()) fd.append('caption', this.photoCaption().trim());
-
-    this.uploadingPhotos.set(true);
-    this.api.addPhotos(album.id, fd).subscribe({
-      next: (res) => {
-        this.uploadingPhotos.set(false);
-        this.selectedPhotoFiles.set([]);
-        this.photoAlt.set('');
-        this.photoCaption.set('');
-        this.flash.success(res.message);
-        this.openEditor(album.id);
-      },
-      error: (err) => {
-        this.uploadingPhotos.set(false);
-        this.flash.error(this.extractError(err, 'Could not upload photos.'));
-      },
-    });
-  }
-
-  protected movePhoto(index: number, direction: -1 | 1): void {
-    const album = this.selectedAlbum();
-    const photos = album?.photos ?? [];
-    const target = index + direction;
-    if (!album || target < 0 || target >= photos.length) return;
-
-    const reordered = [...photos];
-    const [moved] = reordered.splice(index, 1);
-    reordered.splice(target, 0, moved);
-
-    this.busy.set(true);
-    this.api.reorderPhotos(album.id, reordered.map((p) => p.id)).subscribe({
-      next: (res) => {
-        this.busy.set(false);
-        this.flash.success(res.message);
-        this.openEditor(album.id);
-      },
-      error: (err) => {
-        this.busy.set(false);
-        this.flash.error(this.extractError(err, 'Could not reorder photos.'));
-      },
-    });
-  }
-
-  protected removePhoto(photo: AdminGalleryPhoto): void {
-    const album = this.selectedAlbum();
-    if (!album) return;
-    this.busy.set(true);
-    this.api.removePhoto(album.id, photo.id).subscribe({
-      next: (res) => {
-        this.busy.set(false);
-        this.flash.success(res.message);
-        this.openEditor(album.id);
-      },
-      error: (err) => {
-        this.busy.set(false);
-        this.flash.error(this.extractError(err, 'Could not remove photo.'));
       },
     });
   }
@@ -359,8 +258,6 @@ export class AdminGalleryComponent {
     if (this.formCategoryId() !== null) fd.append('category_id', String(this.formCategoryId()));
     if (this.formEventDate()) fd.append('event_date', this.formEventDate());
     fd.append('is_active', this.formIsActive() ? '1' : '0');
-    const cover = this.formCoverFile();
-    if (cover) fd.append('cover_image', cover);
     return fd;
   }
 

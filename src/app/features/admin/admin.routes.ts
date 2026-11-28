@@ -176,6 +176,13 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.AdminGalleryComponent,
           ),
       },
+      {
+        path: 'gallery/:id',
+        loadComponent: () =>
+          import('./pages/gallery/admin-gallery-album-photos.component').then(
+            (m) => m.AdminGalleryAlbumPhotosComponent,
+          ),
+      },
       { path: 'public-pages', loadComponent: placeholder, data: { title: 'Public Pages', section: 'Administration', icon: LucideFileText } },
       { path: 'public-team', loadComponent: placeholder, data: { title: 'Public Team', section: 'Administration', icon: LucideUsers } },
       { path: 'public-identity', loadComponent: placeholder, data: { title: 'Public Identity & Visit', section: 'Administration', icon: LucideMapPin } },

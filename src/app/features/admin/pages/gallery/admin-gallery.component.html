@@ -21,45 +21,57 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <!-- Album Metadata & Cover -->
-      <section class="ui-card p-6 lg:col-span-5">
-        <h2 class="mb-4 text-base font-bold text-slate-900">Album Details</h2>
-        <div class="space-y-4">
+    @if (editorMode() === 'details') {
+      <section class="ui-card mx-auto max-w-2xl p-6 sm:p-8">
+        <div class="mb-6 border-b border-slate-100 pb-4">
+          <h2 class="text-lg font-bold text-slate-900">Album Details</h2>
+          <p class="mt-0.5 text-xs text-slate-500">
+            Update the album title, URL slug, category, event date and visibility.
+          </p>
+        </div>
+
+        <div class="space-y-5">
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">Title *</label>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Title *</label>
             <input
               type="text"
               class="ui-input w-full"
+              placeholder="e.g. Annual Sports Day 2026"
               [ngModel]="formTitle()"
               (ngModelChange)="formTitle.set($event)"
             />
           </div>
+
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">URL Slug</label>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">URL Slug</label>
             <input
               type="text"
               class="ui-input w-full"
+              placeholder="e.g. annual-sports-day-2026"
               [ngModel]="formSlug()"
               (ngModelChange)="formSlug.set($event)"
             />
+            <p class="mt-1 text-[11px] text-slate-400">
+              Public link: /gallery/{{ formSlug() || 'album-slug' }}
+            </p>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label class="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+              <label class="mb-1.5 block text-xs font-semibold text-slate-700">Category</label>
               <select
                 class="ui-input w-full"
                 [ngModel]="formCategoryId()"
                 (ngModelChange)="formCategoryId.set($event ? +$event : null)"
               >
-                <option [ngValue]="null">None</option>
+                <option [ngValue]="null">Uncategorized</option>
                 @for (cat of categories(); track cat.id) {
                   <option [ngValue]="cat.id">{{ cat.name }}</option>
                 }
               </select>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-semibold text-slate-700">Event date</label>
+              <label class="mb-1.5 block text-xs font-semibold text-slate-700">Event date</label>
               <input
                 type="date"
                 class="ui-input w-full"
@@ -68,152 +80,44 @@
               />
             </div>
           </div>
+
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Description</label>
             <textarea
               rows="3"
               class="ui-input w-full"
+              placeholder="Short summary of the event or moments in this album..."
               [ngModel]="formDescription()"
               (ngModelChange)="formDescription.set($event)"
             ></textarea>
           </div>
-          <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">Cover image</label>
-            @if (album.cover_url) {
-              <img
-                [src]="album.cover_url"
-                [alt]="album.title"
-                class="mb-2 h-28 w-full rounded-xl border border-slate-200 object-cover"
-              />
-            }
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              class="block w-full text-xs text-slate-600"
-              (change)="onCoverSelected($event)"
-            />
-          </div>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-700">
+
+          <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-700">
             <input
               type="checkbox"
+              class="h-4 w-4 rounded border-slate-300 text-blue-600"
               [ngModel]="formIsActive()"
               (ngModelChange)="formIsActive.set($event)"
             />
             Visible on public website
           </label>
-          <button
-            type="button"
-            class="ui-btn ui-btn-primary w-full justify-center"
-            [disabled]="savingAlbum()"
-            (click)="saveAlbum()"
-          >
-            {{ savingAlbum() ? 'Saving...' : 'Save album' }}
-          </button>
-        </div>
-      </section>
 
-      <!-- Photos Upload & Ordering -->
-      <section class="space-y-6 lg:col-span-7">
-        <div class="ui-card p-6">
-          <h2 class="mb-3 text-base font-bold text-slate-900">Upload Photos</h2>
-          <div class="space-y-3">
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              class="block w-full text-sm text-slate-700"
-              (change)="onPhotosSelected($event)"
-            />
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <input
-                type="text"
-                class="ui-input w-full"
-                placeholder="Alt text (optional)"
-                [ngModel]="photoAlt()"
-                (ngModelChange)="photoAlt.set($event)"
-              />
-              <input
-                type="text"
-                class="ui-input w-full"
-                placeholder="Caption (optional)"
-                [ngModel]="photoCaption()"
-                (ngModelChange)="photoCaption.set($event)"
-              />
-            </div>
+          <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" class="ui-btn ui-btn-secondary" (click)="closeEditor()">
+              Cancel
+            </button>
             <button
               type="button"
               class="ui-btn ui-btn-primary"
-              [disabled]="uploadingPhotos()"
-              (click)="uploadPhotos()"
+              [disabled]="savingAlbum()"
+              (click)="saveAlbum()"
             >
-              <svg lucideUpload [size]="15"></svg>
-              {{ uploadingPhotos() ? 'Uploading...' : 'Upload to album' }}
+              {{ savingAlbum() ? 'Saving...' : 'Save changes' }}
             </button>
           </div>
         </div>
-
-        <div class="ui-card p-6">
-          <h2 class="mb-4 text-base font-bold text-slate-900">
-            Album Photos ({{ album.photos?.length ?? 0 }})
-          </h2>
-
-          @if (!album.photos || album.photos.length === 0) {
-            <p class="text-sm text-slate-500">No photos uploaded to this album yet.</p>
-          } @else {
-            <div class="space-y-2.5">
-              @for (photo of album.photos; track photo.id; let idx = $index; let last = $last) {
-                <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-2.5">
-                  <div class="flex min-w-0 items-center gap-3">
-                    <img
-                      [src]="photo.url"
-                      [alt]="photo.alt || album.title"
-                      class="h-14 w-20 shrink-0 rounded-lg object-cover"
-                    />
-                    <div class="min-w-0">
-                      <p class="truncate text-sm font-semibold text-slate-900">
-                        {{ photo.caption || photo.alt || 'Photo #' + (idx + 1) }}
-                      </p>
-                      <p class="truncate text-xs text-slate-500">
-                        Order #{{ idx + 1 }}
-                      </p>
-                    </div>
-                  </div>
-                  <div class="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary p-1.5"
-                      [disabled]="idx === 0 || busy()"
-                      (click)="movePhoto(idx, -1)"
-                      aria-label="Move photo up"
-                    >
-                      <svg lucideArrowUp [size]="14"></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary p-1.5"
-                      [disabled]="last || busy()"
-                      (click)="movePhoto(idx, 1)"
-                      aria-label="Move photo down"
-                    >
-                      <svg lucideArrowDown [size]="14"></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="ui-btn ui-btn-secondary p-1.5 text-red-700"
-                      [disabled]="busy()"
-                      (click)="removePhoto(photo)"
-                      aria-label="Remove photo"
-                    >
-                      <svg lucideTrash2 [size]="14"></svg>
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </div>
       </section>
-    </div>
+    }
   } @else {
     <app-admin-page-header
       title="Gallery"
@@ -261,7 +165,10 @@
                     {{ (currentPage() - 1) * 30 + idx + 1 }}
                   </td>
                   <td>
-                    <div class="flex items-center gap-3">
+                    <a
+                      [routerLink]="['/admin/gallery', album.id]"
+                      class="group flex items-center gap-3"
+                    >
                       <div
                         class="flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                       >
@@ -277,7 +184,9 @@
                         }
                       </div>
                       <div class="min-w-0">
-                        <p class="truncate font-semibold text-slate-900">{{ album.title }}</p>
+                        <p class="truncate font-semibold text-slate-900 group-hover:text-blue-700 group-hover:underline">
+                          {{ album.title }}
+                        </p>
                         <p class="mt-0.5 truncate text-xs text-slate-500">
                           /gallery/{{ album.slug }}
                           @if (featuredAlbumId() === album.id) {
@@ -289,7 +198,7 @@
                           }
                         </p>
                       </div>
-                    </div>
+                    </a>
                   </td>
                   <td>
                     @if (album.category?.name; as catName) {
@@ -317,21 +226,10 @@
                   </td>
                   <td class="text-right">
                     <div class="inline-flex flex-wrap justify-end gap-1.5">
-                      @if (album.is_active) {
-                        <a
-                          [href]="'/gallery/' + album.slug"
-                          target="_blank"
-                          rel="noopener"
-                          class="ui-btn ui-btn-secondary px-2.5 py-1 text-xs"
-                          title="View on website"
-                        >
-                          <svg lucideExternalLink [size]="13"></svg> View
-                        </a>
-                      }
                       <button
                         type="button"
                         class="ui-btn ui-btn-secondary px-2.5 py-1 text-xs"
-                        (click)="openEditor(album.id)"
+                        (click)="openEditor(album.id, 'details')"
                       >
                         <svg lucidePencil [size]="13"></svg> Edit
                       </button>
@@ -391,40 +289,52 @@
 </div>
 
 @if (createOpen()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-900">New Gallery Album</h2>
-        <button type="button" class="text-slate-500 hover:text-slate-900" (click)="createOpen.set(false)">
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[1px]">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <div class="mb-5 flex items-start justify-between border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">New Gallery Album</h2>
+          <p class="mt-0.5 text-xs text-slate-500">
+            Create an album first, then upload photos into it.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          (click)="createOpen.set(false)"
+        >
           <svg lucideX [size]="20"></svg>
         </button>
       </div>
+
       <div class="space-y-4">
         <div>
-          <label class="mb-1 block text-xs font-semibold text-slate-700">Title *</label>
+          <label class="mb-1.5 block text-xs font-semibold text-slate-700">Title *</label>
           <input
             type="text"
             class="ui-input w-full"
+            placeholder="e.g. Annual Sports Day 2026"
             [ngModel]="formTitle()"
             (ngModelChange)="formTitle.set($event)"
           />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Category</label>
             <select
               class="ui-input w-full"
               [ngModel]="formCategoryId()"
               (ngModelChange)="formCategoryId.set($event ? +$event : null)"
             >
-              <option [ngValue]="null">None</option>
+              <option [ngValue]="null">Uncategorized</option>
               @for (cat of categories(); track cat.id) {
                 <option [ngValue]="cat.id">{{ cat.name }}</option>
               }
             </select>
           </div>
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-700">Event date</label>
+            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Event date</label>
             <input
               type="date"
               class="ui-input w-full"
@@ -433,26 +343,30 @@
             />
           </div>
         </div>
+
         <div>
-          <label class="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+          <label class="mb-1.5 block text-xs font-semibold text-slate-700">Description</label>
           <textarea
             rows="3"
             class="ui-input w-full"
+            placeholder="Short summary of the event or moments in this album..."
             [ngModel]="formDescription()"
             (ngModelChange)="formDescription.set($event)"
           ></textarea>
         </div>
-        <div>
-          <label class="mb-1 block text-xs font-semibold text-slate-700">Cover image</label>
+
+        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-700">
           <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            class="block w-full text-xs text-slate-600"
-            (change)="onCoverSelected($event)"
+            type="checkbox"
+            class="h-4 w-4 rounded border-slate-300 text-blue-600"
+            [ngModel]="formIsActive()"
+            (ngModelChange)="formIsActive.set($event)"
           />
-        </div>
+          Visible on public website
+        </label>
       </div>
-      <div class="mt-6 flex justify-end gap-2">
+
+      <div class="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
         <button type="button" class="ui-btn ui-btn-secondary" (click)="createOpen.set(false)">
           Cancel
         </button>

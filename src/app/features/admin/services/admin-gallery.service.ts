@@ -177,6 +177,13 @@ export class AdminGalleryService {
     });
   }
 
+  setCover(albumId: number, photoId: number): Observable<{ message: string; album: AdminGalleryAlbum }> {
+    return this.http.patch<{ message: string; album: AdminGalleryAlbum }>(
+      `/api/admin/gallery/${albumId}/cover/${photoId}`,
+      {},
+    );
+  }
+
   featureAlbum(albumId: number): Observable<{ message: string }> {
     return this.http.patch<{ message: string }>(`/api/admin/gallery/${albumId}/feature`, {});
   }
