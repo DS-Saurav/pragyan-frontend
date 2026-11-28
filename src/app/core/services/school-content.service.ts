@@ -45,12 +45,43 @@ export class SchoolContentService {
   private readonly http = inject(HttpClient);
   readonly dynamicHeroSlides = signal<{ src: string; alt: string }[]>([]);
   readonly featuredAlbum = signal<PublicGalleryAlbum | null>(null);
+  readonly homeGalleryCategories = signal<
+    {
+      id: number;
+      name: string;
+      slug: string;
+      photos: {
+        id: number;
+        url: string;
+        alt: string;
+        caption?: string | null;
+        album_slug?: string | null;
+        album_title?: string | null;
+        category_slug: string;
+        category_name: string;
+      }[];
+    }[]
+  >([]);
+  readonly homeGalleryPhotos = signal<
+    {
+      id: number;
+      url: string;
+      alt: string;
+      caption?: string | null;
+      album_slug?: string | null;
+      album_title?: string | null;
+      category_slug: string;
+      category_name: string;
+    }[]
+  >([]);
 
   loadHomepage(): void {
     this.http
       .get<{
         heroSlides?: { src: string; alt: string }[];
         featuredAlbum?: PublicGalleryAlbum | null;
+        homeGalleryCategories?: ReturnType<SchoolContentService['homeGalleryCategories']>;
+        homeGalleryPhotos?: ReturnType<SchoolContentService['homeGalleryPhotos']>;
       }>('/api/public/homepage')
       .subscribe({
         next: (res) => {
@@ -58,6 +89,12 @@ export class SchoolContentService {
             this.dynamicHeroSlides.set(res.heroSlides);
           }
           this.featuredAlbum.set(res.featuredAlbum ?? null);
+          this.homeGalleryCategories.set(
+            Array.isArray(res.homeGalleryCategories) ? res.homeGalleryCategories : [],
+          );
+          this.homeGalleryPhotos.set(
+            Array.isArray(res.homeGalleryPhotos) ? res.homeGalleryPhotos : [],
+          );
         },
       });
   }

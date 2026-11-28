@@ -156,8 +156,8 @@
     <div data-gsap-media class="lg:col-span-6 lg:self-center">
       <div class="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg)] shadow-sm">
         <img
-          src="/assets/images/learning-together.webp"
-          alt="Students learning and working together at Pragyan Paathshala"
+          [src]="welcomePhoto().src"
+          [alt]="welcomePhoto().alt"
           loading="lazy"
           class="w-full aspect-[16/10] object-cover"
         />
@@ -265,7 +265,7 @@
     </div>
 
     <div data-gsap-stagger-group class="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-      @for (item of beyondClassroom; track item.title) {
+      @for (item of dynamicBeyondClassroom(); track item.title) {
         <a
           data-gsap-card
           routerLink="/activities"
@@ -304,8 +304,8 @@
     <div data-gsap-media class="lg:col-span-5 order-2 lg:order-1">
       <div class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-sm">
         <img
-          src="/assets/images/early-learning.webp"
-          alt="Teacher guiding young learners at Pragyan Paathshala"
+          [src]="whyChoosePhoto().src"
+          [alt]="whyChoosePhoto().alt"
           loading="lazy"
           class="w-full aspect-[4/3] object-cover"
         />
@@ -370,7 +370,7 @@
     </div>
 
     <div data-gsap-stagger-group class="mt-9 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-      @for (item of lifePhotos; track item.caption) {
+      @for (item of dynamicLifePhotos(); track item.caption) {
         <figure
           data-gsap-card
           [class]="
@@ -557,21 +557,69 @@
       </a>
     }
 
-    <div data-gsap-stagger-group class="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      @for (photo of photos(); track photo.src; let first = $first) {
+    @if (homeGalleryCategories().length > 0) {
+      <div
+        class="mt-8 flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        role="group"
+        aria-label="Filter homepage photos by album category"
+      >
+        <button
+          type="button"
+          [attr.aria-pressed]="activeGalleryCategory() === 'all'"
+          (click)="activeGalleryCategory.set('all')"
+          [class]="
+            'shrink-0 whitespace-nowrap rounded-full border px-[15px] py-2 text-[13px] font-semibold transition-colors duration-150 ' +
+            (activeGalleryCategory() === 'all'
+              ? 'border-[var(--blue)] bg-[var(--blue)] text-white'
+              : 'border-[var(--line)] bg-white text-[#485770] hover:border-[#9eb8f1] hover:text-[var(--blue-deep)]')
+          "
+        >
+          All
+        </button>
+        @for (category of homeGalleryCategories(); track category.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="activeGalleryCategory() === category.slug"
+            (click)="activeGalleryCategory.set(category.slug)"
+            [class]="
+              'shrink-0 whitespace-nowrap rounded-full border px-[15px] py-2 text-[13px] font-semibold transition-colors duration-150 ' +
+              (activeGalleryCategory() === category.slug
+                ? 'border-[var(--blue)] bg-[var(--blue)] text-white'
+                : 'border-[var(--line)] bg-white text-[#485770] hover:border-[#9eb8f1] hover:text-[var(--blue-deep)]')
+            "
+          >
+            {{ category.name }}
+          </button>
+        }
+      </div>
+    }
+
+    <div data-gsap-stagger-group class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      @for (photo of displayedGalleryPhotos(); track photo.src; let first = $first) {
         <figure
           data-gsap-card
           [class]="
-            'overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg)] ' +
+            'group overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg)] ' +
             (first ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 min-h-[240px]' : 'aspect-[4/3]')
           "
         >
-          <app-photo
-            [src]="photo.src"
-            [alt]="photo.alt"
-            photoClass="h-full w-full object-cover"
-            class="block h-full w-full"
-          />
+          @if (photo.albumSlug) {
+            <a [routerLink]="['/gallery', photo.albumSlug]" class="block h-full w-full">
+              <app-photo
+                [src]="photo.src"
+                [alt]="photo.alt"
+                photoClass="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                class="block h-full w-full"
+              />
+            </a>
+          } @else {
+            <app-photo
+              [src]="photo.src"
+              [alt]="photo.alt"
+              photoClass="h-full w-full object-cover"
+              class="block h-full w-full"
+            />
+          }
         </figure>
       }
     </div>
