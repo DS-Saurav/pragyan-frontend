@@ -95,6 +95,7 @@ export class HomeComponent {
     },
   ];
   protected readonly photos = this.content.photos;
+  protected readonly featuredAlbum = this.content.featuredAlbum;
 
   protected readonly heroSlides = computed(() => this.content.dynamicHeroSlides());
   protected readonly activeHero = signal(0);

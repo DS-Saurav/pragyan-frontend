@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PublicGalleryAlbum } from '../models/gallery.models';
 import {
   LucideBell,
   LucideBlocks,
@@ -43,15 +44,20 @@ import type {
 export class SchoolContentService {
   private readonly http = inject(HttpClient);
   readonly dynamicHeroSlides = signal<{ src: string; alt: string }[]>([]);
+  readonly featuredAlbum = signal<PublicGalleryAlbum | null>(null);
 
   loadHomepage(): void {
     this.http
-      .get<{ heroSlides?: { src: string; alt: string }[] }>('/api/public/homepage')
+      .get<{
+        heroSlides?: { src: string; alt: string }[];
+        featuredAlbum?: PublicGalleryAlbum | null;
+      }>('/api/public/homepage')
       .subscribe({
         next: (res) => {
           if (Array.isArray(res.heroSlides)) {
             this.dynamicHeroSlides.set(res.heroSlides);
           }
+          this.featuredAlbum.set(res.featuredAlbum ?? null);
         },
       });
   }

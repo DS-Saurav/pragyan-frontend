@@ -78,6 +78,13 @@ export const routes: Routes = [
           import('./features/gallery/gallery.component').then((m) => m.GalleryComponent),
       },
       {
+        path: 'gallery/:slug',
+        loadComponent: () =>
+          import('./features/gallery/gallery-album-detail.component').then(
+            (m) => m.GalleryAlbumDetailComponent,
+          ),
+      },
+      {
         path: 'news',
         data: { kind: 'news' },
         loadComponent: () =>

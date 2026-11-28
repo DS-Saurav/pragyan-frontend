@@ -1,20 +1,27 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
+  LucideCalendar,
   LucideChevronLeft,
   LucideChevronRight,
-  LucideX,
+  LucideImages,
+  LucideRefreshCw,
 } from '@lucide/angular';
-import { SchoolContentService } from '../../core/services/school-content.service';
+import {
+  catchError,
+  distinctUntilChanged,
+  map,
+  merge,
+  of,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { PublicGalleryAlbum } from '../../core/models/gallery.models';
+import { GalleryService } from '../../core/services/gallery.service';
 import { FiltersComponent } from '../../shared/components/filters/filters.component';
 import { PageIntroComponent } from '../../shared/components/page-intro/page-intro.component';
 
@@ -22,87 +29,123 @@ import { PageIntroComponent } from '../../shared/components/page-intro/page-intr
   selector: 'app-gallery',
   standalone: true,
   imports: [
+    DatePipe,
+    RouterLink,
     PageIntroComponent,
     FiltersComponent,
     LucideArrowUpRight,
-    LucideX,
+    LucideCalendar,
     LucideChevronLeft,
     LucideChevronRight,
+    LucideImages,
+    LucideRefreshCw,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gallery.component.html',
 })
 export class GalleryComponent {
-  private readonly content = inject(SchoolContentService);
-  private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('lightboxDialog');
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly galleryService = inject(GalleryService);
+  private readonly retry$ = new Subject<void>();
 
-  protected readonly category = signal('All');
-  protected readonly selectedIndex = signal<number | null>(null);
-  private triggerEl: HTMLButtonElement | null = null;
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly albums = signal<PublicGalleryAlbum[]>([]);
+  protected readonly categories = signal<string[]>([]);
+  protected readonly activeCategory = signal('All');
+  protected readonly currentPage = signal(1);
+  protected readonly lastPage = signal(1);
+  protected readonly totalAlbums = signal(0);
 
-  protected readonly categories = computed(() => [
-    ...new Set(this.content.photos().map((p) => p.category)),
-  ]);
+  protected readonly skeletonItems = [1, 2, 3, 4, 5, 6];
 
-  protected readonly items = computed(() => {
-    const active = this.category();
-    const all = this.content.photos();
-    return active === 'All' ? all : all.filter((p) => p.category === active);
-  });
-
-  protected readonly activePhoto = computed(() => {
-    const idx = this.selectedIndex();
-    return idx === null ? null : (this.items()[idx] ?? null);
+  protected readonly pages = computed(() => {
+    const total = this.lastPage();
+    const current = this.currentPage();
+    if (total <= 1) return [];
+    const range: number[] = [];
+    const start = Math.max(1, current - 2);
+    const end = Math.min(total, current + 2);
+    for (let i = start; i <= end; i++) {
+      range.push(i);
+    }
+    return range;
   });
 
   constructor() {
-    effect(() => {
-      const isOpen = this.selectedIndex() !== null;
-      const modal = this.dialogRef()?.nativeElement;
-      if (isOpen && modal && !modal.open) {
-        modal.showModal();
-      }
-    });
+    let latestParams = { page: 1, category: null as string | null };
+
+    const query$ = this.route.queryParamMap.pipe(
+      map((params) => {
+        const rawPage = Number(params.get('page') ?? '1');
+        const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+        const category = params.get('category')?.trim() || null;
+        return { page, category };
+      }),
+      distinctUntilChanged((a, b) => a.page === b.page && a.category === b.category),
+      tap((params) => {
+        latestParams = params;
+      }),
+    );
+
+    const retryWithParams$ = this.retry$.pipe(map(() => latestParams));
+
+    merge(query$, retryWithParams$)
+      .pipe(
+        tap(({ page, category }) => {
+          this.loading.set(true);
+          this.error.set(null);
+          this.currentPage.set(page);
+          this.activeCategory.set(category ?? 'All');
+        }),
+        switchMap(({ page, category }) =>
+          this.galleryService.getAlbums(page, category).pipe(
+            catchError(() => {
+              this.error.set('We could not load the gallery albums right now. Please try again.');
+              this.loading.set(false);
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.albums.set(res.albums.data);
+        this.categories.set(res.categories ?? []);
+        this.activeCategory.set(res.activeCategory ?? 'All');
+        this.currentPage.set(res.albums.current_page);
+        this.lastPage.set(res.albums.last_page);
+        this.totalAlbums.set(res.albums.total);
+        this.loading.set(false);
+      });
   }
 
   protected onCategoryChange(next: string): void {
-    this.category.set(next);
-    this.selectedIndex.set(null);
+    const category = next === 'All' ? null : next;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        category,
+        page: null,
+      },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  protected openLightbox(index: number, event: Event): void {
-    this.triggerEl = event.currentTarget as HTMLButtonElement;
-    this.selectedIndex.set(index);
+  protected goToPage(page: number): void {
+    if (page < 1 || page > this.lastPage() || page === this.currentPage()) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        page: page === 1 ? null : page,
+      },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  protected closeLightbox(): void {
-    this.dialogRef()?.nativeElement.close();
-  }
-
-  protected onDialogClose(): void {
-    this.selectedIndex.set(null);
-    this.triggerEl?.focus();
-  }
-
-  protected onDialogBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
-      this.closeLightbox();
-    }
-  }
-
-  protected onDialogKeydown(event: KeyboardEvent): void {
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      this.step(-1);
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      this.step(1);
-    }
-  }
-
-  protected step(direction: number): void {
-    const len = this.items().length;
-    if (len === 0) return;
-    this.selectedIndex.update((idx) => (idx === null ? null : (idx + direction + len) % len));
+  protected reload(): void {
+    this.retry$.next();
   }
 }

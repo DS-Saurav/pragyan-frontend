@@ -162,8 +162,20 @@ export const ADMIN_ROUTES: Routes = [
       },
       { path: 'public-photos', redirectTo: 'hero-slides', pathMatch: 'full' },
       { path: 'public-admissions', loadComponent: placeholder, data: { title: 'Public Admissions', section: 'Administration', icon: LucideMegaphone } },
-      { path: 'media', loadComponent: placeholder, data: { title: 'Media Library', section: 'Administration', icon: LucideImages } },
-      { path: 'gallery', loadComponent: placeholder, data: { title: 'Public Gallery', section: 'Administration', icon: LucideImages } },
+      {
+        path: 'media',
+        loadComponent: () =>
+          import('./pages/media/admin-media-library.component').then(
+            (m) => m.AdminMediaLibraryComponent,
+          ),
+      },
+      {
+        path: 'gallery',
+        loadComponent: () =>
+          import('./pages/gallery/admin-gallery.component').then(
+            (m) => m.AdminGalleryComponent,
+          ),
+      },
       { path: 'public-pages', loadComponent: placeholder, data: { title: 'Public Pages', section: 'Administration', icon: LucideFileText } },
       { path: 'public-team', loadComponent: placeholder, data: { title: 'Public Team', section: 'Administration', icon: LucideUsers } },
       { path: 'public-identity', loadComponent: placeholder, data: { title: 'Public Identity & Visit', section: 'Administration', icon: LucideMapPin } },
