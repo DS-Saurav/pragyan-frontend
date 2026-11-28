@@ -129,9 +129,21 @@ export const routes: Routes = [
           import('./features/admissions/admissions.component').then((m) => m.AdmissionsComponent),
       },
       {
-        path: 'staff',
+        path: 'teachers',
         loadComponent: () =>
-          import('./features/staff/staff.component').then((m) => m.StaffComponent),
+          import('./features/teachers/teachers.component').then((m) => m.TeachersComponent),
+      },
+      {
+        path: 'teachers/:slug',
+        loadComponent: () =>
+          import('./features/teachers/teacher-detail.component').then(
+            (m) => m.TeacherDetailComponent,
+          ),
+      },
+      {
+        path: 'staff',
+        redirectTo: 'teachers',
+        pathMatch: 'full',
       },
       {
         path: 'contact',

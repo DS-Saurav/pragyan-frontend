@@ -58,6 +58,42 @@ export class AdminTeachersComponent {
   protected readonly addModalOpen = signal(false);
   protected readonly editModalOpen = signal(false);
   protected readonly editingTeacherId = signal<number | null>(null);
+  protected readonly selectedImageFile = signal<File | null>(null);
+  protected readonly imagePreviewUrl = signal<string>('');
+  protected readonly removeExistingImage = signal(false);
+  protected readonly formError = signal<string>('');
+  protected readonly saving = signal(false);
+
+  protected readonly subjectSuggestions = [
+    'Science',
+    'Mathematics',
+    'English',
+    'Computer',
+    'Social Studies',
+    'Nepali',
+    'Arts & Sports',
+  ];
+
+  protected selectedImageMeta(): string {
+    const file = this.selectedImageFile();
+    if (!file) return '';
+    const kb = file.size / 1024;
+    return kb >= 1024
+      ? `${file.name} (${(kb / 1024).toFixed(2)} MB)`
+      : `${file.name} (${Math.round(kb)} KB)`;
+  }
+
+  protected slugPreview(): string {
+    const raw = this.teacherForm.getRawValue();
+    const source =
+      raw.slug.trim() ||
+      [raw.firstName, raw.middleName, raw.lastName].filter((p) => p.trim()).join(' ');
+    const slug = source
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return slug || 'teacher-name';
+  }
 
   protected readonly counts = computed(() => {
     const all = this.data.teachers();
@@ -65,8 +101,7 @@ export class AdminTeachersComponent {
       all: all.length,
       active: all.filter((t) => t.status === 'active').length,
       inactive: all.filter((t) => t.status === 'inactive').length,
-      suspended: all.filter((t) => t.status === 'suspended').length,
-      assignments: all.reduce((sum, t) => sum + t.assignmentsCount, 0),
+      visible: all.filter((t) => t.isVisible).length,
     };
   });
 
@@ -76,7 +111,6 @@ export class AdminTeachersComponent {
       { value: 'all' as const, label: 'All Statuses', count: c.all, dot: 'bg-[#123552]' },
       { value: 'active' as const, label: 'Active', count: c.active, dot: 'bg-emerald-500' },
       { value: 'inactive' as const, label: 'Inactive', count: c.inactive, dot: 'bg-slate-400' },
-      { value: 'suspended' as const, label: 'Suspended', count: c.suspended, dot: 'bg-rose-500' },
     ];
   });
 
@@ -115,7 +149,7 @@ export class AdminTeachersComponent {
       if (tab !== 'all' && t.status !== tab) return false;
       if (q) {
         const hay =
-          `${t.firstName} ${t.lastName} ${t.email} ${t.department} ${t.specialization}`.toLowerCase();
+          `${t.firstName} ${t.middleName} ${t.lastName} ${t.email} ${t.phone} ${t.qualification} ${t.specialization} ${t.slug}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -123,25 +157,44 @@ export class AdminTeachersComponent {
   });
 
   protected readonly teacherForm = this.fb.nonNullable.group({
+    slug: [''],
     firstName: ['', Validators.required],
+    middleName: [''],
     lastName: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
+    gender: [''],
     phone: [''],
-    department: ['', Validators.required],
+    email: ['', Validators.email],
+    address: [''],
+    qualification: [''],
     specialization: [''],
-    classTeacherOf: [''],
+    joiningDate: [''],
+    profileImage: [''],
+    bio: [''],
+    isVisible: [true],
     status: ['active' as TeacherStatus, Validators.required],
   });
 
   protected openAddModal(): void {
+    this.selectedImageFile.set(null);
+    this.imagePreviewUrl.set('');
+    this.removeExistingImage.set(false);
+    this.formError.set('');
+    this.saving.set(false);
     this.teacherForm.reset({
+      slug: '',
       firstName: '',
+      middleName: '',
       lastName: '',
-      email: '',
+      gender: '',
       phone: '',
-      department: '',
+      email: '',
+      address: '',
+      qualification: '',
       specialization: '',
-      classTeacherOf: '',
+      joiningDate: '',
+      profileImage: '',
+      bio: '',
+      isVisible: true,
       status: 'active',
     });
     this.addModalOpen.set(true);
@@ -149,46 +202,143 @@ export class AdminTeachersComponent {
 
   protected openEditModal(teacher: AdminTeacher): void {
     this.editingTeacherId.set(teacher.id);
+    this.selectedImageFile.set(null);
+    this.imagePreviewUrl.set(teacher.profileImage || '');
+    this.removeExistingImage.set(false);
+    this.formError.set('');
+    this.saving.set(false);
     this.teacherForm.patchValue({
+      slug: teacher.slug,
       firstName: teacher.firstName,
+      middleName: teacher.middleName,
       lastName: teacher.lastName,
-      email: teacher.email,
+      gender: teacher.gender,
       phone: teacher.phone,
-      department: teacher.department,
+      email: teacher.email,
+      address: teacher.address,
+      qualification: teacher.qualification,
       specialization: teacher.specialization,
-      classTeacherOf: teacher.classTeacherOf ?? '',
+      joiningDate: teacher.joiningDate,
+      profileImage: teacher.profileImage,
+      bio: teacher.bio,
+      isVisible: teacher.isVisible,
       status: teacher.status,
     });
     this.editModalOpen.set(true);
   }
 
+  protected onProfileImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (!file) return;
+
+    this.formError.set('');
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.formError.set('Profile image must be a JPG, PNG, or WEBP file.');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.formError.set('Profile image must be 5 MB or smaller.');
+      input.value = '';
+      return;
+    }
+
+    this.selectedImageFile.set(file);
+    this.removeExistingImage.set(false);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.imagePreviewUrl.set(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  protected clearProfileImage(): void {
+    this.selectedImageFile.set(null);
+    this.imagePreviewUrl.set('');
+    this.removeExistingImage.set(true);
+    this.teacherForm.patchValue({ profileImage: '' });
+  }
+
+  private extractErrorMessage(err: unknown): string {
+    const httpErr = err as {
+      error?: { message?: string; errors?: Record<string, string[]> };
+      status?: number;
+    };
+    const fieldErrors = httpErr?.error?.errors;
+    if (fieldErrors) {
+      if (fieldErrors['profile_image']?.[0]) {
+        return fieldErrors['profile_image'][0];
+      }
+      const firstKey = Object.keys(fieldErrors)[0];
+      if (firstKey && fieldErrors[firstKey]?.[0]) {
+        return fieldErrors[firstKey][0];
+      }
+    }
+    return httpErr?.error?.message || 'Failed to save teacher. Please check your input.';
+  }
+
   protected saveNewTeacher(): void {
-    if (this.teacherForm.invalid) {
+    if (this.teacherForm.invalid || this.saving()) {
       this.teacherForm.markAllAsTouched();
       return;
     }
+    this.formError.set('');
+    this.saving.set(true);
     const raw = this.teacherForm.getRawValue();
-    this.data.addTeacher({
-      ...raw,
-      classTeacherOf: raw.classTeacherOf.trim() || null,
-    });
-    this.addModalOpen.set(false);
-    this.flash.success('Teacher registered successfully.');
+    this.data
+      .addTeacher({
+        ...raw,
+        profileImageFile: this.selectedImageFile(),
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.addModalOpen.set(false);
+          this.flash.success('Teacher registered successfully.');
+        },
+        error: (err) => {
+          this.saving.set(false);
+          const msg = this.extractErrorMessage(err);
+          this.formError.set(msg);
+          this.flash.error(msg);
+        },
+      });
   }
 
   protected saveEditedTeacher(): void {
     const id = this.editingTeacherId();
-    if (id === null || this.teacherForm.invalid) {
+    if (id === null || this.teacherForm.invalid || this.saving()) {
       this.teacherForm.markAllAsTouched();
       return;
     }
+    this.formError.set('');
+    this.saving.set(true);
     const raw = this.teacherForm.getRawValue();
-    this.data.updateTeacher(id, {
-      ...raw,
-      classTeacherOf: raw.classTeacherOf.trim() || null,
-    });
-    this.editModalOpen.set(false);
-    this.flash.success('Teacher details updated.');
+    this.data
+      .updateTeacher(id, {
+        ...raw,
+        profileImageFile: this.selectedImageFile(),
+        removeProfileImage: this.removeExistingImage(),
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.editModalOpen.set(false);
+          this.flash.success('Teacher details updated.');
+        },
+        error: (err) => {
+          this.saving.set(false);
+          const msg = this.extractErrorMessage(err);
+          this.formError.set(msg);
+          this.flash.error(msg);
+        },
+      });
   }
 
   protected closeModals(): void {

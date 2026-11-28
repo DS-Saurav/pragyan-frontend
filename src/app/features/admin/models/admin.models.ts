@@ -69,20 +69,25 @@ export interface AdminSchoolClass {
   status: 'active' | 'inactive';
 }
 
-export type TeacherStatus = 'active' | 'inactive' | 'suspended';
+export type TeacherStatus = 'active' | 'inactive';
 
 export interface AdminTeacher {
   id: number;
+  slug: string;
   firstName: string;
+  middleName: string;
   lastName: string;
-  username: string;
-  email: string;
+  fullName: string;
+  gender: string;
   phone: string;
-  department: string;
+  email: string;
+  address: string;
+  qualification: string;
   specialization: string;
-  classesCount: number;
-  assignmentsCount: number;
-  classTeacherOf: string | null;
+  joiningDate: string;
+  profileImage: string;
+  bio: string;
+  isVisible: boolean;
   status: TeacherStatus;
 }
 

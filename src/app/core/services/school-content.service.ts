@@ -76,9 +76,9 @@ export class SchoolContentService {
           icon: LucideHeartHandshake,
         },
         {
-          to: '/staff',
-          title: 'Teachers & Staff',
-          description: 'Meet the dedicated educators and staff guiding our students every day.',
+          to: '/teachers',
+          title: 'Teachers',
+          description: 'Meet the dedicated educators guiding our students every day.',
           icon: LucideUsersRound,
         },
       ],
@@ -475,7 +475,8 @@ export class SchoolContentService {
           '/notices': 'Notice Board',
           '/events': 'Upcoming Events',
           '/facilities': 'Facilities',
-          '/staff': 'Teachers & Staff',
+          '/teachers': 'Teachers',
+          '/staff': 'Teachers',
         };
         const page = article?.title ?? navTitle ?? extraTitles[path] ?? 'Page not found';
         return path === '/'
