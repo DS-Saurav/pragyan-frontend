@@ -3,6 +3,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -76,6 +77,10 @@ export class HeaderComponent {
   );
 
   protected readonly isUpdatesPage = () => /^\/(?:events|notices)(?:\/|$)/.test(this.currentPath());
+  protected readonly isHomePage = computed(() => this.currentPath() === '/');
+  protected readonly isHeroOverlay = computed(
+    () => this.isHomePage() && !this.isScrolled() && !this.menuOpen(),
+  );
 
   protected isChildActive(children?: { to: string }[]): boolean {
     if (!children?.length) return false;
@@ -154,6 +159,7 @@ export class HeaderComponent {
 
     const onScroll = () => {
       const currentY = window.scrollY;
+      this.isScrolled.set(currentY > 24);
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       this.scrollProgress.set(docHeight > 0 ? Math.min(100, Math.max(0, (currentY / docHeight) * 100)) : 0);
 

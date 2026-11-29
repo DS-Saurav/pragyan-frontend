@@ -182,27 +182,11 @@ export class SchoolContentService {
       ],
     },
     {
-      to: '/activities',
-      title: 'Student Life',
-      children: [
-        {
-          to: '/activities',
-          title: 'Student Life Overview',
-          description:
-            'Explore sports, arts, clubs, outdoor learning and daily student experiences.',
-          icon: LucideVolleyball,
-        },
-        {
-          to: '/achievements',
-          title: 'Achievements',
-          description:
-            'Celebrating student milestones in academics, sports, creativity and competitions.',
-          icon: LucideTrophy,
-        },
-      ],
+      to: '/teachers',
+      title: 'Our Team',
     },
     { to: '/gallery', title: 'Gallery' },
-    { to: '/events', title: 'Events & Notices' },
+    { to: '/events', title: 'Notices & Events' },
     { to: '/contact', title: 'Contact' },
   ];
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SchoolContentService } from '../../../core/services/school-content.service';
 
@@ -12,4 +12,5 @@ import { SchoolContentService } from '../../../core/services/school-content.serv
 export class BrandComponent {
   private readonly content = inject(SchoolContentService);
   protected readonly school = this.content.school;
+  readonly inverted = input(false);
 }

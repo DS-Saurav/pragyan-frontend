@@ -17,10 +17,9 @@ import {
   LucideArrowLeft,
   LucideArrowRight,
   LucideCalendarDays,
+  LucideChevronDown,
   LucideChevronLeft,
   LucideChevronRight,
-  LucideMapPin,
-  LucideSparkles,
 } from '@lucide/angular';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -44,10 +43,9 @@ import { NoticeListComponent } from '../../shared/components/notice-list/notice-
     FilmGalleryReelComponent,
     NoticeListComponent,
     ContactPanelComponent,
-    LucideSparkles,
-    LucideMapPin,
     LucideArrowLeft,
     LucideArrowRight,
+    LucideChevronDown,
     LucideChevronLeft,
     LucideChevronRight,
     LucideCalendarDays,
@@ -294,7 +292,17 @@ export class HomeComponent {
     }));
   });
 
-  protected readonly heroSlides = computed(() => this.content.dynamicHeroSlides());
+  protected readonly heroSlides = computed(() => {
+    const slides = this.content.dynamicHeroSlides();
+    return slides.length
+      ? slides
+      : [
+          {
+            src: '/assets/images/learning-together.webp',
+            alt: 'Students learning and collaborating together at Pragyan Paathshala',
+          },
+        ];
+  });
   protected readonly activeHero = signal(0);
   private heroPointerStartX: number | null = null;
   private heroPaused = false;
@@ -425,6 +433,12 @@ export class HomeComponent {
         });
       });
     }, root);
+  }
+
+  protected scrollToExplore(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const target = document.getElementById('home-about-heading')?.closest('section');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected setHeroSlide(index: number): void {
