@@ -124,7 +124,7 @@
 
 <!-- 1. Welcome to Pragyan Paathshala -->
 <section
-  class="bg-white py-14 sm:py-20 border-b border-[var(--line)]"
+  class="bg-white py-8 sm:py-12 border-b border-[var(--line)]"
   aria-labelledby="home-about-heading"
 >
   <div
@@ -168,11 +168,15 @@
 
 <!-- 2. Explore Our Academic Programs -->
 <section
-  class="bg-[var(--bg)] py-14 sm:py-20 border-b border-[var(--line)]"
+  class="relative overflow-hidden bg-[var(--bg)] py-8 sm:py-12 border-b border-[var(--line)]"
   aria-labelledby="home-academics-heading"
 >
   <div
-    class="mx-auto w-[min(100%-32px,1440px)] min-[461px]:w-[min(100%-40px,1440px)] min-[711px]:w-[min(100%-64px,1440px)]"
+    class="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-white/70 to-transparent"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="relative mx-auto w-[min(100%-32px,1440px)] min-[461px]:w-[min(100%-40px,1440px)] min-[711px]:w-[min(100%-64px,1440px)]"
   >
     <div data-gsap-reveal class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div class="max-w-2xl">
@@ -195,49 +199,79 @@
       </div>
     </div>
 
-    <div data-gsap-stagger-group class="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-      @for (stage of academicStages; track stage.id) {
-        <a
-          data-gsap-card
-          routerLink="/academics/levels"
-          [fragment]="stage.id"
-          class="group flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[var(--blue)] hover:shadow-md"
-        >
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold tracking-[0.08em] uppercase text-[var(--blue)]">
-                Stage {{ stage.step }}
+    <div class="relative mt-10">
+      <div
+        class="pointer-events-none hidden lg:block absolute left-10 right-10 top-12 h-px border-t border-dashed border-[var(--blue)]/25"
+        aria-hidden="true"
+      ></div>
+
+      <div data-gsap-stagger-group class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        @for (stage of academicStages; track stage.id) {
+          <a
+            data-gsap-card
+            routerLink="/academics/levels"
+            [fragment]="stage.id"
+            class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-6 shadow-[0_6px_24px_-14px_rgba(18,53,82,0.14)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[var(--blue)]/45 hover:shadow-[0_22px_44px_-20px_rgba(18,53,82,0.24)]"
+          >
+            <div
+              [class]="'absolute inset-x-0 top-0 h-1 bg-gradient-to-r transition-opacity duration-300 opacity-85 group-hover:opacity-100 ' + stage.accentClass"
+              aria-hidden="true"
+            ></div>
+
+            <span
+              class="pointer-events-none absolute right-5 top-16 select-none text-4xl font-extrabold tracking-tight text-[var(--navy)]/[0.045] transition-colors duration-300 group-hover:text-[var(--blue)]/[0.09]"
+              aria-hidden="true"
+            >
+              {{ stage.step }}
+            </span>
+
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-[11px] font-bold tracking-[0.12em] uppercase text-[var(--blue)]">
+                  Stage {{ stage.step }}
+                </span>
+                <span
+                  [class]="'relative z-10 rounded-full border px-3 py-1 text-[11px] font-bold tracking-wide ' + stage.badgeClass"
+                >
+                  {{ stage.grades }}
+                </span>
+              </div>
+
+              <p class="mt-4 text-[11px] font-medium text-[var(--muted-ink)]">
+                {{ stage.focus }}
+              </p>
+
+              <h3
+                class="mt-1 text-[19px] font-bold leading-snug tracking-[-0.01em] text-[var(--navy)] transition-colors group-hover:text-[var(--blue)]"
+              >
+                {{ stage.title }}
+              </h3>
+
+              <p class="mt-2.5 text-[14px] leading-[1.65] text-[var(--muted-ink)]">
+                {{ stage.shortDescription }}
+              </p>
+            </div>
+
+            <div class="mt-6 flex items-center justify-between border-t border-[var(--line)]/80 pt-4">
+              <span class="text-sm font-semibold text-[var(--navy)] transition-colors group-hover:text-[var(--blue)]">
+                View stage
               </span>
               <span
-                class="rounded-full bg-[color-mix(in_srgb,var(--gold)_20%,white)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--navy)]"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--blue-light)] text-[var(--blue)] transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-[var(--blue)] group-hover:text-white"
               >
-                {{ stage.grades }}
+                <svg lucideArrowRight [size]="15" aria-hidden="true"></svg>
               </span>
             </div>
-            <h3
-              class="mt-3 text-lg font-bold text-[var(--navy)] group-hover:text-[var(--blue)] transition-colors"
-            >
-              {{ stage.title }}
-            </h3>
-            <p class="mt-2 text-sm leading-[1.6] text-[var(--muted-ink)]">
-              {{ stage.shortDescription }}
-            </p>
-          </div>
-          <span
-            class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--blue)] group-hover:gap-2.5 transition-all"
-          >
-            View stage
-            <svg lucideArrowRight [size]="15"></svg>
-          </span>
-        </a>
-      }
+          </a>
+        }
+      </div>
     </div>
   </div>
 </section>
 
 <!-- 3. Learning Beyond the Classroom -->
 <section
-  class="bg-white py-14 sm:py-20 border-b border-[var(--line)]"
+  class="bg-white py-8 sm:py-12 border-b border-[var(--line)]"
   aria-labelledby="home-beyond-heading"
 >
   <div
@@ -293,56 +327,135 @@
   </div>
 </section>
 
-<!-- 4. Why Choose Pragyan Paathshala? -->
+<!-- 4. Trusted by Parents -->
 <section
-  class="bg-[var(--bg)] py-14 sm:py-20 border-b border-[var(--line)]"
-  aria-labelledby="home-why-heading"
+  class="bg-[var(--bg)] py-8 sm:py-12 border-b border-[var(--line)] overflow-hidden"
+  aria-labelledby="home-testimonials-heading"
 >
   <div
-    class="mx-auto w-[min(100%-32px,1440px)] min-[461px]:w-[min(100%-40px,1440px)] min-[711px]:w-[min(100%-64px,1440px)] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center"
+    class="mx-auto w-[min(100%-32px,1440px)] min-[461px]:w-[min(100%-40px,1440px)] min-[711px]:w-[min(100%-64px,1440px)]"
   >
-    <div data-gsap-media class="lg:col-span-5 order-2 lg:order-1">
-      <div class="overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-sm">
-        <img
-          [src]="whyChoosePhoto().src"
-          [alt]="whyChoosePhoto().alt"
-          loading="lazy"
-          class="w-full aspect-[4/3] object-cover"
-        />
+    <div data-gsap-reveal class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <app-eyebrow>Parent Voices</app-eyebrow>
+        <h2
+          id="home-testimonials-heading"
+          class="mt-3 text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--navy)]"
+        >
+          Trusted by Parents
+        </h2>
+        <p class="mt-2.5 text-[15px] sm:text-base text-[var(--muted-ink)]">
+          Hear directly from families who partner with us in shaping their children’s learning and character.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          (click)="prevTestimonial()"
+          aria-label="Previous parent testimonial"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--navy)] shadow-xs transition hover:border-[var(--blue)] hover:bg-[var(--blue)] hover:text-white cursor-pointer"
+        >
+          <svg lucideArrowLeft [size]="16" aria-hidden="true"></svg>
+        </button>
+        <button
+          type="button"
+          (click)="nextTestimonial()"
+          aria-label="Next parent testimonial"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--navy)] shadow-xs transition hover:border-[var(--blue)] hover:bg-[var(--blue)] hover:text-white cursor-pointer"
+        >
+          <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+        </button>
       </div>
     </div>
 
-    <div data-gsap-reveal class="lg:col-span-7 order-1 lg:order-2">
-      <app-eyebrow>Why Families Trust Us</app-eyebrow>
-      <h2
-        id="home-why-heading"
-        class="mt-3 text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--navy)]"
+    <div class="mt-5 sm:mt-6">
+      <div
+        class="grid justify-items-center items-stretch py-1 select-none"
+        (wheel)="onTestimonialWheel($event)"
+        (pointerdown)="onTestimonialPointerDown($event)"
+        (pointerup)="onTestimonialPointerUp($event)"
+        (pointercancel)="onTestimonialPointerCancel()"
       >
-        Why Choose Pragyan Paathshala?
-      </h2>
-      <p class="mt-3 text-[15px] sm:text-base text-[var(--muted-ink)] max-w-2xl">
-        We work closely with parents to create a safe, joyful and disciplined school community where
-        every student feels known and supported.
-      </p>
-
-      <ul data-gsap-stagger-group class="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        @for (point of whyChoosePoints; track point) {
-          <li
-            data-gsap-card
-            class="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-white p-4 text-sm font-semibold text-[var(--navy)]"
+        @for (item of parentTestimonials; track item.id; let idx = $index) {
+          <article
+            #testimonialCard
+            (click)="idx !== activeTestimonial() && setTestimonial(idx)"
+            [style.z-index]="idx === activeTestimonial() ? 20 : 10"
+            [class]="
+              'col-start-1 row-start-1 w-[min(92vw,760px)] sm:w-[min(82vw,760px)] lg:w-[min(64vw,780px)] will-change-transform ' +
+              (idx !== activeTestimonial() ? 'cursor-pointer' : '')
+            "
           >
-            <svg class="mt-0.5 shrink-0 text-[var(--blue)]" lucideCheckCircle2 [size]="18"></svg>
-            <span>{{ point }}</span>
-          </li>
+            <div
+              class="relative h-full overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-[0_16px_40px_-20px_rgba(18,53,82,0.18)] grid grid-cols-1 grid-rows-[auto_1fr] md:grid-cols-12 md:grid-rows-1"
+            >
+              <div
+                class="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-[var(--blue)] via-[var(--navy)] to-[var(--gold)]"
+                aria-hidden="true"
+              ></div>
+
+              <div class="relative md:col-span-5 bg-[var(--bg)]">
+                <img
+                  [src]="item.photo"
+                  [alt]="item.parentName"
+                  loading="lazy"
+                  class="h-52 w-full object-cover object-top md:h-full md:min-h-[220px]"
+                />
+              </div>
+
+              <div
+                class="relative md:col-span-7 flex flex-col justify-start md:justify-center bg-gradient-to-br from-white via-white to-[var(--sunlight)] p-5 sm:p-6"
+              >
+                <div>
+                  <h3 class="text-[17px] sm:text-[19px] font-bold leading-snug tracking-[-0.015em] text-[var(--navy)]">
+                    {{ item.headline }}
+                  </h3>
+                  <p class="mt-2 text-sm leading-[1.6] text-[var(--muted-ink)]">
+                    {{ item.quote }}
+                  </p>
+                </div>
+
+                <div class="mt-auto md:mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
+                  <div>
+                    <p class="text-sm font-bold text-[var(--navy)]">
+                      {{ item.parentName }}
+                    </p>
+                    <p class="mt-0.5 text-xs font-semibold text-[var(--blue)]">
+                      {{ item.parentRelation }}
+                    </p>
+                  </div>
+                  <span class="text-[11px] font-semibold tracking-wider uppercase text-[var(--muted-ink)]">
+                    Pragyan Paathshala
+                  </span>
+                </div>
+              </div>
+            </div>
+          </article>
         }
-      </ul>
+      </div>
+    </div>
+
+    <div class="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Testimonial slides">
+      @for (item of parentTestimonials; track item.id; let idx = $index) {
+        <button
+          type="button"
+          (click)="setTestimonial(idx)"
+          [attr.aria-label]="'Go to testimonial ' + (idx + 1)"
+          [attr.aria-selected]="activeTestimonial() === idx"
+          [class]="
+            'h-2.5 rounded-full transition-all duration-300 cursor-pointer ' +
+            (activeTestimonial() === idx ? 'w-7 bg-[var(--blue)]' : 'w-2.5 bg-slate-300 hover:bg-slate-400')
+          "
+        ></button>
+      }
     </div>
   </div>
 </section>
 
 <!-- 5. Life at Our School -->
 <section
-  class="bg-white py-14 sm:py-20 border-b border-[var(--line)]"
+  class="bg-white py-8 sm:py-12 border-b border-[var(--line)]"
   aria-labelledby="home-life-heading"
 >
   <div
@@ -397,7 +510,7 @@
 
 <!-- 6. What's Happening at Our School? -->
 <section
-  class="bg-[var(--bg)] py-14 sm:py-20 border-b border-[var(--line)]"
+  class="bg-[var(--bg)] py-8 sm:py-12 border-b border-[var(--line)]"
   aria-labelledby="home-updates-heading"
 >
   <div
@@ -495,7 +608,7 @@
 
 <!-- 8. Explore Our School (Gallery) -->
 <section
-  class="bg-white py-14 sm:py-20 border-b border-[var(--line)]"
+  class="bg-white py-8 sm:py-12 border-b border-[var(--line)]"
   aria-labelledby="home-gallery-heading"
 >
   <div
@@ -594,34 +707,8 @@
       </div>
     }
 
-    <div data-gsap-stagger-group class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      @for (photo of displayedGalleryPhotos(); track photo.src; let first = $first) {
-        <figure
-          data-gsap-card
-          [class]="
-            'group overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg)] ' +
-            (first ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 min-h-[240px]' : 'aspect-[4/3]')
-          "
-        >
-          @if (photo.albumSlug) {
-            <a [routerLink]="['/gallery', photo.albumSlug]" class="block h-full w-full">
-              <app-photo
-                [src]="photo.src"
-                [alt]="photo.alt"
-                photoClass="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                class="block h-full w-full"
-              />
-            </a>
-          } @else {
-            <app-photo
-              [src]="photo.src"
-              [alt]="photo.alt"
-              photoClass="h-full w-full object-cover"
-              class="block h-full w-full"
-            />
-          }
-        </figure>
-      }
+    <div class="mt-6">
+      <app-film-gallery-reel [photos]="displayedGalleryPhotos()" />
     </div>
   </div>
 </section>
@@ -631,7 +718,7 @@
 
 <!-- Join Our School Community (Admissions CTA) -->
 <section
-  class="mx-auto w-[min(100%-32px,1440px)] min-[461px]:w-[min(100%-40px,1440px)] min-[711px]:w-[min(100%-64px,1440px)] pb-12 sm:pb-16"
+  class="mx-auto w-[min(100%-32px,1440px)] min-[461px]:w-[min(100%-40px,1440px)] min-[711px]:w-[min(100%-64px,1440px)] pb-8 sm:pb-12"
   aria-labelledby="home-cta-heading"
 >
   <div

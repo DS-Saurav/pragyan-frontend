@@ -5,16 +5,18 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   PLATFORM_ID,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  LucideArrowLeft,
   LucideArrowRight,
   LucideCalendarDays,
-  LucideCheckCircle2,
   LucideChevronLeft,
   LucideChevronRight,
   LucideMapPin,
@@ -22,29 +24,30 @@ import {
 } from '@lucide/angular';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { animate } from 'motion';
 import { SchoolContentService } from '../../core/services/school-content.service';
 import { AchievementShowcaseComponent } from '../../shared/components/achievement-showcase/achievement-showcase.component';
 import { ActionLinkComponent } from '../../shared/components/action-link/action-link.component';
 import { ContactPanelComponent } from '../../shared/components/contact-panel/contact-panel.component';
 import { EyebrowComponent } from '../../shared/components/eyebrow/eyebrow.component';
+import { FilmGalleryReelComponent } from '../../shared/components/film-gallery-reel/film-gallery-reel.component';
 import { NoticeListComponent } from '../../shared/components/notice-list/notice-list.component';
-import { PhotoComponent } from '../../shared/components/photo/photo.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
   imports: [
     RouterLink,
-    PhotoComponent,
     AchievementShowcaseComponent,
     ActionLinkComponent,
     EyebrowComponent,
+    FilmGalleryReelComponent,
     NoticeListComponent,
     ContactPanelComponent,
     LucideSparkles,
     LucideMapPin,
+    LucideArrowLeft,
     LucideArrowRight,
-    LucideCheckCircle2,
     LucideChevronLeft,
     LucideChevronRight,
     LucideCalendarDays,
@@ -60,12 +63,141 @@ export class HomeComponent {
   private gsapCtx: gsap.Context | null = null;
 
   protected readonly school = this.content.school;
+  private readonly testimonialCards = viewChildren<ElementRef<HTMLElement>>('testimonialCard');
+  private testimonialInitialized = false;
+  private testimonialPointerStartX: number | null = null;
+  private testimonialTimer: number | null = null;
+  protected readonly activeTestimonial = signal(0);
+  protected readonly parentTestimonials = [
+    {
+      id: 'parent-1',
+      headline: 'Choosing Pragyan Paathshala has been one of the best decisions for our child’s future.',
+      quote:
+        'We are delighted with the nurturing environment and quality education at Pragyan Paathshala. The dedicated teachers encourage our child to explore new ideas, develop confidence, enhance creativity, and grow with strong values. We truly appreciate the school’s commitment to shaping bright and confident individuals.',
+      parentName: 'Dhurba Prasad Dahal',
+      parentRelation: 'Parent of Grade 4 & Grade 7 Students',
+      photo: '/assets/images/teacher-1.jpg',
+      stars: [1, 2, 3, 4, 5],
+    },
+    {
+      id: 'parent-2',
+      headline: 'A strong foundation in both academics and character.',
+      quote:
+        'What stands out most is how closely the teachers know every student. Beyond classroom lessons, our daughter has gained remarkable confidence through group projects, cultural programs, and daily reading habits.',
+      parentName: 'Sita Kumari Sharma',
+      parentRelation: 'Parent of Grade 6 Student',
+      photo: '/assets/images/teacher-2.jpg',
+      stars: [1, 2, 3, 4, 5],
+    },
+    {
+      id: 'parent-3',
+      headline: 'Warm, disciplined, and genuinely caring school community.',
+      quote:
+        'From the early childhood years onward, the school has kept us closely involved in our son’s progress. Seeing him excited to go to school every morning gives us complete peace of mind.',
+      parentName: 'Ramesh Bahadur Thapa',
+      parentRelation: 'Parent of Grade 2 Student',
+      photo: '/assets/images/teacher-3.jpg',
+      stars: [1, 2, 3, 4, 5],
+    },
+  ];
+
+  protected setTestimonial(index: number, resetAutoplay = true): void {
+    const total = this.parentTestimonials.length;
+    if (total === 0) return;
+    this.activeTestimonial.set((index + total) % total);
+    if (resetAutoplay) {
+      this.startTestimonialAutoplay();
+    }
+  }
+
+  private startTestimonialAutoplay(): void {
+    this.stopTestimonialAutoplay();
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      this.parentTestimonials.length <= 1 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    this.testimonialTimer = window.setInterval(() => {
+      this.setTestimonial(this.activeTestimonial() + 1, false);
+    }, 6000);
+  }
+
+  private stopTestimonialAutoplay(): void {
+    if (this.testimonialTimer !== null) {
+      window.clearInterval(this.testimonialTimer);
+      this.testimonialTimer = null;
+    }
+  }
+
+  protected prevTestimonial(): void {
+    this.setTestimonial(this.activeTestimonial() - 1);
+  }
+
+  protected nextTestimonial(): void {
+    this.setTestimonial(this.activeTestimonial() + 1);
+  }
+
+  protected onTestimonialWheel(event: WheelEvent): void {
+    const isHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    const delta = isHorizontal ? event.deltaX : event.shiftKey ? event.deltaY : 0;
+    if (Math.abs(delta) < 6) return;
+
+    event.preventDefault();
+    const now = Date.now();
+    if (now < this.testimonialWheelLockUntil) return;
+    this.testimonialWheelLockUntil = now + 320;
+
+    if (delta > 0) {
+      this.nextTestimonial();
+    } else {
+      this.prevTestimonial();
+    }
+  }
+
+  protected onTestimonialPointerDown(event: PointerEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('a, button')) return;
+    this.testimonialPointerStartX = event.clientX;
+  }
+
+  protected onTestimonialPointerUp(event: PointerEvent): void {
+    if (this.testimonialPointerStartX === null) return;
+    const dx = event.clientX - this.testimonialPointerStartX;
+    this.testimonialPointerStartX = null;
+    if (Math.abs(dx) > 40) {
+      if (dx < 0) {
+        this.nextTestimonial();
+      } else {
+        this.prevTestimonial();
+      }
+    }
+  }
+
+  protected onTestimonialPointerCancel(): void {
+    this.testimonialPointerStartX = null;
+  }
+
+  protected getTestimonialOffset(index: number): number {
+    const total = this.parentTestimonials.length;
+    if (total <= 1) return 0;
+    let diff = index - this.activeTestimonial();
+    const half = total / 2;
+    if (diff > half) diff -= total;
+    if (diff < -half) diff += total;
+    return diff;
+  }
+
   protected readonly academicStages = [
     {
       id: 'early-childhood',
       step: '01',
       title: 'Early Childhood Education',
       grades: 'Nursery – UKG',
+      focus: 'Play-based foundation',
+      accentClass: 'from-[#3898e6] to-[var(--blue)]',
+      badgeClass: 'border-sky-200/80 bg-sky-50 text-[var(--blue-deep)]',
       shortDescription:
         'A warm, play-based start where young learners build communication, curiosity, creativity, and social confidence.',
     },
@@ -74,6 +206,9 @@ export class HomeComponent {
       step: '02',
       title: 'Primary Level',
       grades: 'Grades 1–5',
+      focus: 'Core literacy & numeracy',
+      accentClass: 'from-[#3898e6] to-[var(--blue)]',
+      badgeClass: 'border-sky-200/80 bg-sky-50 text-[var(--blue-deep)]',
       shortDescription:
         'Strong foundations in literacy, numeracy, core subjects, classroom discussions, and positive learning habits.',
     },
@@ -82,6 +217,9 @@ export class HomeComponent {
       step: '03',
       title: 'Lower Secondary Level',
       grades: 'Grades 6–8',
+      focus: 'Inquiry & collaboration',
+      accentClass: 'from-[var(--blue)] to-[var(--blue-deep)]',
+      badgeClass: 'border-blue-200/80 bg-[#eef5fc] text-[var(--blue-deep)]',
       shortDescription:
         'Deeper subject understanding, critical thinking, project-based collaboration, and personal responsibility.',
     },
@@ -90,6 +228,9 @@ export class HomeComponent {
       step: '04',
       title: 'Secondary Level',
       grades: 'Grades 9–10',
+      focus: 'SEE readiness & mastery',
+      accentClass: 'from-[var(--blue)] to-[var(--blue-deep)]',
+      badgeClass: 'border-blue-200/80 bg-[#eef5fc] text-[var(--blue-deep)]',
       shortDescription:
         'Structured subject learning, regular assessments, and focused guidance for Secondary Education Examination (SEE) readiness.',
     },
@@ -133,9 +274,36 @@ export class HomeComponent {
   protected readonly activeHero = signal(0);
   private heroPointerStartX: number | null = null;
   private heroPaused = false;
+  private testimonialWheelLockUntil = 0;
 
   constructor() {
     this.content.loadHomepage();
+    effect(() => {
+      const cards = this.testimonialCards();
+      this.activeTestimonial();
+      if (!isPlatformBrowser(this.platformId) || cards.length === 0) return;
+
+      const immediate = !this.testimonialInitialized;
+      this.testimonialInitialized = true;
+
+      cards.forEach((ref, idx) => {
+        const el = ref.nativeElement;
+        const offset = this.getTestimonialOffset(idx);
+        const abs = Math.abs(offset);
+        const cardWidth = el.offsetWidth || 920;
+        const targetX = offset * (cardWidth + 24);
+        const targetScale = offset === 0 ? 1 : 0.94;
+        const targetOpacity = abs === 0 ? 1 : abs === 1 ? 0.72 : 0;
+
+        animate(
+          el,
+          { x: targetX, scale: targetScale, opacity: targetOpacity },
+          immediate
+            ? { duration: 0 }
+            : { type: 'spring', stiffness: 280, damping: 28, mass: 0.9 },
+        );
+      });
+    });
     if (
       typeof window !== 'undefined' &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -147,6 +315,9 @@ export class HomeComponent {
       }, 7500);
       this.destroyRef.onDestroy(() => window.clearInterval(timer));
     }
+
+    this.startTestimonialAutoplay();
+    this.destroyRef.onDestroy(() => this.stopTestimonialAutoplay());
 
     afterNextRender(() => {
       this.initAnimations();

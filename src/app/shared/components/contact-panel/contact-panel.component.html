@@ -1,5 +1,5 @@
 <section
-  class="mx-auto w-[min(100%-32px,1440px)] sm:w-[min(100%-64px,1440px)] py-[clamp(44px,5vw,76px)] grid grid-cols-1 min-[961px]:grid-cols-[0.88fr_1.12fr] items-start gap-[clamp(28px,5vw,72px)]"
+  class="mx-auto w-[min(100%-32px,1440px)] sm:w-[min(100%-64px,1440px)] py-[clamp(32px,4vw,52px)] grid grid-cols-1 min-[961px]:grid-cols-[0.88fr_1.12fr] items-start gap-[clamp(28px,5vw,72px)]"
   aria-label="Contact and directions"
 >
   <div>
@@ -60,9 +60,14 @@
       @if (school().whatsapp; as whatsapp) {
         <div class="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-white p-4">
           <span
-            class="grid place-items-center shrink-0 w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700"
+            class="grid place-items-center shrink-0 w-9 h-9 rounded-lg bg-emerald-50"
           >
-            <svg lucideMessageCircle [size]="17"></svg>
+            <img
+              src="/assets/images/whatsapp-icon.avif"
+              alt=""
+              aria-hidden="true"
+              class="h-5 w-5 object-contain"
+            />
           </span>
           <div class="min-w-0">
             <dt class="text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted-ink)]">

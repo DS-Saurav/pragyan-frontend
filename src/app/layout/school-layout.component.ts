@@ -19,6 +19,9 @@ import { HeaderComponent } from '../shared/components/header/header.component';
   imports: [RouterOutlet, HeaderComponent, FooterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-layout.component.html',
+  host: {
+    class: 'flex min-h-dvh flex-col',
+  },
 })
 export class SchoolLayoutComponent {
   private readonly router = inject(Router);

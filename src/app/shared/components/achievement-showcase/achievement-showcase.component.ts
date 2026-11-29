@@ -17,7 +17,6 @@ import {
   LucideCalendar,
   LucideChevronLeft,
   LucideChevronRight,
-  LucideExpand,
   LucideGraduationCap,
   LucideUser,
   LucideX,
@@ -26,8 +25,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SchoolContentService } from '../../../core/services/school-content.service';
 import {
-  ACHIEVEMENT_CATEGORIES,
-  type AchievementFilter,
   STUDENT_ACHIEVEMENTS,
   type StudentAchievement,
 } from '../../data/achievements.data';
@@ -44,7 +41,6 @@ import { EyebrowComponent } from '../eyebrow/eyebrow.component';
     LucideCalendar,
     LucideChevronLeft,
     LucideChevronRight,
-    LucideExpand,
     LucideGraduationCap,
     LucideUser,
     LucideX,
@@ -63,8 +59,6 @@ export class AchievementShowcaseComponent {
   readonly showViewAll = input<boolean>(true);
   readonly compactIntro = input<boolean>(false);
 
-  protected readonly categories = ACHIEVEMENT_CATEGORIES;
-  protected readonly activeCategory = signal<AchievementFilter>('All Achievements');
   protected readonly selectedAchievement = signal<StudentAchievement | null>(null);
 
   protected readonly achievements = computed<StudentAchievement[]>(() => {
@@ -105,25 +99,9 @@ export class AchievementShowcaseComponent {
   });
 
   protected readonly filteredAchievements = computed(() => {
-    const category = this.activeCategory();
-    const source = this.achievements();
-    const list =
-      category === 'All Achievements'
-        ? source
-        : source.filter((item) => item.category === category);
+    const list = this.achievements();
     const max = this.limit();
     return max !== null ? list.slice(0, max) : list;
-  });
-
-  protected readonly featuredAchievement = computed(() => {
-    const list = this.filteredAchievements();
-    return list.find((item) => item.featured) ?? list[0] ?? null;
-  });
-
-  protected readonly galleryAchievements = computed(() => {
-    const featured = this.featuredAchievement();
-    const list = this.filteredAchievements();
-    return featured ? list.filter((item) => item.id !== featured.id) : list;
   });
 
   protected readonly selectedIndex = computed(() => {
@@ -142,12 +120,6 @@ export class AchievementShowcaseComponent {
     this.destroyRef.onDestroy(() => {
       this.gsapCtx?.revert();
     });
-  }
-
-  protected selectCategory(category: AchievementFilter): void {
-    if (this.activeCategory() === category) return;
-    this.activeCategory.set(category);
-    this.animateFilteredItems();
   }
 
   protected openModal(item: StudentAchievement): void {
@@ -203,22 +175,6 @@ export class AchievementShowcaseComponent {
         });
       }
 
-      const featured = root.querySelector('[data-ach-featured]');
-      if (featured) {
-        gsap.from(featured, {
-          y: 24,
-          opacity: 0,
-          duration: 0.7,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: featured,
-            start: 'top 86%',
-            once: true,
-          },
-        });
-      }
-
       const cards = root.querySelectorAll('[data-ach-card]');
       if (cards.length) {
         gsap.from(cards, {
@@ -236,27 +192,5 @@ export class AchievementShowcaseComponent {
         });
       }
     }, root);
-  }
-
-  private animateFilteredItems(): void {
-    if (this.prefersReducedMotion()) return;
-    const root = this.hostRef.nativeElement as HTMLElement;
-
-    requestAnimationFrame(() => {
-      const items = root.querySelectorAll('[data-ach-featured], [data-ach-card]');
-      if (!items.length) return;
-      gsap.fromTo(
-        items,
-        { y: 16, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.42,
-          stagger: 0.06,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-        },
-      );
-    });
   }
 }

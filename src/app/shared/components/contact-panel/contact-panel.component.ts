@@ -5,7 +5,6 @@ import {
   LucideClock,
   LucideMail,
   LucideMapPin,
-  LucideMessageCircle,
   LucidePhone,
 } from '@lucide/angular';
 import { SchoolContentService } from '../../../core/services/school-content.service';
@@ -22,7 +21,6 @@ import { InquiryFormComponent } from '../inquiry-form/inquiry-form.component';
     LucideArrowUpRight,
     LucidePhone,
     LucideMail,
-    LucideMessageCircle,
     LucideClock,
     LucideBuilding2,
   ],
