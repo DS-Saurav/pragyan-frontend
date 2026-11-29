@@ -166,73 +166,120 @@
           <tr
             class="border-b border-[#e4eaf2] bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-slate-500"
           >
-            <th class="px-4 py-3">Teacher</th>
-            <th class="px-4 py-3">Contact</th>
-            <th class="px-4 py-3">Qualification</th>
-            <th class="px-4 py-3">Specialization</th>
-            <th class="px-4 py-3">Joining Date</th>
-            <th class="px-4 py-3">Visibility</th>
-            <th class="px-4 py-3">Status</th>
-            <th class="px-4 py-3 text-right">Actions</th>
+            <th class="whitespace-nowrap px-4 py-3">Teacher</th>
+            <th class="whitespace-nowrap px-4 py-3">Contact</th>
+            <th class="whitespace-nowrap px-4 py-3">Qualification</th>
+            <th class="whitespace-nowrap px-4 py-3">Specialization</th>
+            <th class="whitespace-nowrap px-4 py-3">Joining Date</th>
+            <th class="whitespace-nowrap px-4 py-3">Visibility</th>
+            <th class="whitespace-nowrap px-4 py-3">Status</th>
+            <th class="whitespace-nowrap px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-[#e4eaf2] bg-white">
           @for (teacher of filteredTeachers(); track teacher.id) {
             <tr class="transition hover:bg-[#f0f7fc]/60">
-              <td class="px-4 py-3.5">
-                <div class="font-semibold text-[#123552]">
-                  {{ teacher.fullName || (teacher.firstName + ' ' + teacher.lastName) }}
+              <td class="px-4 py-3.5 align-middle">
+                <div class="flex items-center gap-3">
+                  @if (teacher.profileImage) {
+                    <img
+                      [src]="teacher.profileImage"
+                      [alt]="teacherDisplayName(teacher)"
+                      class="h-9 w-9 shrink-0 rounded-full border border-[#e4eaf2] object-cover object-top"
+                    />
+                  } @else {
+                    <span
+                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eaf4fb] text-[11px] font-bold text-[#1c629e]"
+                    >
+                      {{ initials(teacher) }}
+                    </span>
+                  }
+                  <div class="min-w-0 max-w-[210px]">
+                    <div
+                      class="truncate font-semibold text-[#123552]"
+                      [title]="teacherDisplayName(teacher)"
+                    >
+                      {{ teacherDisplayName(teacher) }}
+                    </div>
+                    <div
+                      class="truncate font-mono text-[11px] text-slate-400"
+                      [title]="'/' + teacher.slug"
+                    >
+                      /{{ teacher.slug }}
+                    </div>
+                  </div>
                 </div>
-                <div class="font-mono text-[11px] text-slate-400">/{{ teacher.slug }}</div>
               </td>
-              <td class="px-4 py-3.5">
-                <div class="text-slate-700">{{ teacher.email || 'N/A' }}</div>
-                <div class="text-[11px] text-slate-400">{{ teacher.phone || 'N/A' }}</div>
+              <td class="px-4 py-3.5 align-middle">
+                <div class="max-w-[200px]">
+                  <div
+                    class="truncate font-medium text-slate-700"
+                    [title]="teacher.email || 'N/A'"
+                  >
+                    {{ teacher.email || 'N/A' }}
+                  </div>
+                  <div
+                    class="truncate text-[11px] text-slate-400"
+                    [title]="teacher.phone || 'N/A'"
+                  >
+                    {{ teacher.phone || 'N/A' }}
+                  </div>
+                </div>
               </td>
-              <td class="px-4 py-3.5 text-slate-700">
-                {{ teacher.qualification || '—' }}
+              <td class="px-4 py-3.5 align-middle">
+                <div
+                  class="max-w-[160px] truncate text-slate-700"
+                  [title]="teacher.qualification || '—'"
+                >
+                  {{ teacher.qualification || '—' }}
+                </div>
               </td>
-              <td class="px-4 py-3.5">
+              <td class="px-4 py-3.5 align-middle">
                 <span
-                  class="rounded-md bg-[#eaf4fb] px-2.5 py-1 text-[10px] font-bold uppercase text-[#1c629e]"
+                  class="inline-block max-w-[150px] truncate whitespace-nowrap rounded-md bg-[#eaf4fb] px-2.5 py-1 align-middle text-[10px] font-bold uppercase tracking-wide text-[#1c629e]"
+                  [title]="teacher.specialization || 'General'"
                 >
                   {{ teacher.specialization || 'General' }}
                 </span>
               </td>
-              <td class="px-4 py-3.5 text-slate-600">
+              <td class="whitespace-nowrap px-4 py-3.5 align-middle tabular-nums text-slate-600">
                 {{ teacher.joiningDate || '—' }}
               </td>
-              <td class="px-4 py-3.5">
+              <td class="whitespace-nowrap px-4 py-3.5 align-middle">
                 @if (teacher.isVisible) {
                   <span
-                    class="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold uppercase text-sky-700"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold uppercase text-sky-700"
                   >
+                    <span class="h-1.5 w-1.5 rounded-full bg-sky-500"></span>
                     Visible
                   </span>
                 } @else {
                   <span
-                    class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-500"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-500"
                   >
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
                     Hidden
                   </span>
                 }
               </td>
-              <td class="px-4 py-3.5">
+              <td class="whitespace-nowrap px-4 py-3.5 align-middle">
                 @if (teacher.status === 'active') {
                   <span
-                    class="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase text-emerald-700"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase text-emerald-700"
                   >
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                     Active
                   </span>
                 } @else {
                   <span
-                    class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-600"
+                    class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-600"
                   >
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
                     Inactive
                   </span>
                 }
               </td>
-              <td class="px-4 py-3.5 text-right">
+              <td class="whitespace-nowrap px-4 py-3.5 text-right align-middle">
                 <button
                   type="button"
                   (click)="openEditModal(teacher)"

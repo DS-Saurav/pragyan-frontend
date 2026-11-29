@@ -346,6 +346,17 @@ export class AdminTeachersComponent {
     this.editModalOpen.set(false);
   }
 
+  protected teacherDisplayName(teacher: AdminTeacher): string {
+    return teacher.fullName || `${teacher.firstName} ${teacher.lastName}`.trim();
+  }
+
+  protected initials(teacher: AdminTeacher): string {
+    const first = teacher.firstName?.trim().charAt(0) ?? '';
+    const last = teacher.lastName?.trim().charAt(0) ?? '';
+    const combined = `${first}${last}`.toUpperCase();
+    return combined || this.teacherDisplayName(teacher).slice(0, 2).toUpperCase() || 'T';
+  }
+
   protected exportCsv(): void {
     this.flash.info('CSV export prepared for Teachers.');
   }
