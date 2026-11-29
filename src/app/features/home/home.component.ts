@@ -95,6 +95,39 @@ export class HomeComponent {
     },
   ];
   protected readonly photos = this.content.photos;
+  protected readonly featuredAlbum = this.content.featuredAlbum;
+  protected readonly homeGalleryCategories = this.content.homeGalleryCategories;
+  protected readonly activeGalleryCategory = signal<string>('all');
+
+  protected readonly displayedGalleryPhotos = computed(() => {
+    const categories = this.homeGalleryCategories();
+    const activeSlug = this.activeGalleryCategory();
+
+    if (categories.length > 0) {
+      if (activeSlug !== 'all') {
+        const selected = categories.find((c) => c.slug === activeSlug);
+        if (selected) {
+          return selected.photos.map((p) => ({
+            src: p.url,
+            alt: p.alt,
+            albumSlug: p.album_slug ?? null,
+          }));
+        }
+      }
+
+      return this.content.homeGalleryPhotos().map((p) => ({
+        src: p.url,
+        alt: p.alt,
+        albumSlug: p.album_slug ?? null,
+      }));
+    }
+
+    return this.photos().map((p) => ({
+      src: p.src,
+      alt: p.alt,
+      albumSlug: null as string | null,
+    }));
+  });
 
   protected readonly heroSlides = computed(() => this.content.dynamicHeroSlides());
   protected readonly activeHero = signal(0);
@@ -239,32 +272,66 @@ export class HomeComponent {
     this.content.newsUpdates().filter((item) => !item.sample && item.category.toLowerCase().includes('achiev')),
   );
 
-  protected readonly beyondClassroom = [
+  protected readonly welcomePhoto = computed(() =>
+    this.pickSectionPhoto(
+      ['campus', 'welcome', 'school', 'classroom', 'academic'],
+      0,
+      '/assets/images/learning-together.webp',
+      'Students learning and working together at Pragyan Paathshala',
+    ),
+  );
+
+  protected readonly whyChoosePhoto = computed(() =>
+    this.pickSectionPhoto(
+      ['learning', 'early', 'teaching', 'classroom', 'academic'],
+      1,
+      '/assets/images/early-learning.webp',
+      'Teacher guiding young learners at Pragyan Paathshala',
+    ),
+  );
+
+  protected readonly dynamicBeyondClassroom = computed(() => [
     {
       title: 'Sports and Games',
       description: 'Staying healthy, active, and learning teamwork and fair play.',
-      image: '/assets/images/sports.webp',
-      alt: 'Students playing outdoor sports together',
+      ...this.pickSectionPhoto(
+        ['sports', 'games', 'athletics', 'physical'],
+        0,
+        '/assets/images/sports.webp',
+        'Students playing outdoor sports together',
+      ),
     },
     {
       title: 'Arts and Creativity',
       description: 'Expressing ideas through drawing, painting, music, and creative work.',
-      image: '/assets/images/art.webp',
-      alt: 'Student painting with bright colors',
+      ...this.pickSectionPhoto(
+        ['art', 'arts', 'creativity', 'cultural', 'music'],
+        1,
+        '/assets/images/art.webp',
+        'Student painting with bright colors',
+      ),
     },
     {
       title: 'Practical Learning',
       description: 'Connecting classroom lessons with hands-on projects and real discovery.',
-      image: '/assets/images/outdoor.webp',
-      alt: 'Students observing nature outdoors',
+      ...this.pickSectionPhoto(
+        ['science', 'lab', 'academic', 'learning', 'practical'],
+        2,
+        '/assets/images/outdoor.webp',
+        'Students observing nature outdoors',
+      ),
     },
     {
       title: 'Extracurricular Activities',
       description: 'Exploring new interests, building confidence, and working together.',
-      image: '/assets/images/learning-together.webp',
-      alt: 'Students collaborating on a group activity',
+      ...this.pickSectionPhoto(
+        ['events', 'celebration', 'activities', 'extracurricular', 'clubs'],
+        3,
+        '/assets/images/learning-together.webp',
+        'Students collaborating on a group activity',
+      ),
     },
-  ];
+  ]);
 
   protected readonly whyChoosePoints = [
     'Supportive Learning Environment',
@@ -275,36 +342,82 @@ export class HomeComponent {
     'Supportive Teachers and School Community',
   ];
 
-  protected readonly lifePhotos = [
+  protected readonly dynamicLifePhotos = computed(() => [
     {
-      src: '/assets/images/classroom.webp',
-      alt: 'Students learning together in a classroom',
+      ...this.pickSectionPhoto(
+        ['classroom', 'campus', 'academic'],
+        0,
+        '/assets/images/classroom.webp',
+        'Students learning together in a classroom',
+      ),
       caption: 'Classroom Collaboration',
       spanClass: 'md:col-span-2 md:row-span-2 min-h-[240px] md:min-h-[380px]',
     },
     {
-      src: '/assets/images/art.webp',
-      alt: 'Creative arts activity',
+      ...this.pickSectionPhoto(
+        ['art', 'arts', 'creativity', 'cultural'],
+        1,
+        '/assets/images/art.webp',
+        'Creative arts activity',
+      ),
       caption: 'Creative Expression',
       spanClass: 'min-h-[180px]',
     },
     {
-      src: '/assets/images/sports.webp',
-      alt: 'Students playing outdoors',
+      ...this.pickSectionPhoto(
+        ['sports', 'games', 'athletics'],
+        2,
+        '/assets/images/sports.webp',
+        'Students playing outdoors',
+      ),
       caption: 'Sports & Play',
       spanClass: 'min-h-[180px]',
     },
     {
-      src: '/assets/images/early-learning.webp',
-      alt: 'Teacher guiding young learners',
+      ...this.pickSectionPhoto(
+        ['early', 'learning', 'teaching'],
+        3,
+        '/assets/images/early-learning.webp',
+        'Teacher guiding young learners',
+      ),
       caption: 'Caring Guidance',
       spanClass: 'min-h-[180px]',
     },
     {
-      src: '/assets/images/outdoor.webp',
-      alt: 'Outdoor discovery',
+      ...this.pickSectionPhoto(
+        ['events', 'celebration', 'outdoor', 'activities'],
+        4,
+        '/assets/images/outdoor.webp',
+        'Outdoor discovery',
+      ),
       caption: 'Outdoor Discovery',
       spanClass: 'min-h-[180px]',
     },
-  ];
+  ]);
+
+  private pickSectionPhoto(
+    keywords: string[],
+    fallbackIndex: number,
+    fallbackSrc: string,
+    fallbackAlt: string,
+  ): { src: string; alt: string; image: string } {
+    const categories = this.homeGalleryCategories();
+    const matchedCategory = categories.find((cat) => {
+      const hay = `${cat.slug} ${cat.name}`.toLowerCase();
+      return keywords.some((kw) => hay.includes(kw)) && cat.photos.length > 0;
+    });
+
+    if (matchedCategory) {
+      const photo = matchedCategory.photos[fallbackIndex % matchedCategory.photos.length];
+      return { src: photo.url, alt: photo.alt || fallbackAlt, image: photo.url };
+    }
+
+    const allDynamic = this.content.homeGalleryPhotos();
+    if (allDynamic.length > 0) {
+      const photo = allDynamic[fallbackIndex % allDynamic.length];
+      return { src: photo.url, alt: photo.alt || fallbackAlt, image: photo.url };
+    }
+
+    return { src: fallbackSrc, alt: fallbackAlt, image: fallbackSrc };
+  }
 }

@@ -166,13 +166,11 @@ export class AdminDataService {
         { label: 'School Settings', icon: LucideSettings, route: '/admin/settings' },
         { label: 'Website Content', icon: LucideGlobe, route: '/admin/settings/website' },
         { label: 'Hero Slides', icon: LucideImage, route: '/admin/hero-slides' },
-        { label: 'Public Admissions', icon: LucideMegaphone, route: '/admin/public-admissions' },
+        { label: 'Admissions', icon: LucideMegaphone, route: '/admin/public-admissions' },
         { label: 'Media Library', icon: LucideImages, route: '/admin/media' },
-        { label: 'Public News', icon: LucideNewspaper, route: '/admin/news' },
-        { label: 'Public Gallery', icon: LucideImages, route: '/admin/gallery' },
-        { label: 'Public Pages', icon: LucideFileText, route: '/admin/public-pages' },
-        { label: 'Public Team', icon: LucideUsers, route: '/admin/public-team' },
-        { label: 'Public Identity & Visit', icon: LucideMapPin, route: '/admin/public-identity' },
+        { label: 'News', icon: LucideNewspaper, route: '/admin/news' },
+        { label: 'Gallery', icon: LucideImages, route: '/admin/gallery' },
+        { label: 'Pages', icon: LucideFileText, route: '/admin/public-pages' },
       ],
     },
     {
@@ -416,47 +414,73 @@ export class AdminDataService {
   }
 
   // --- Teacher Mutations ---
-  addTeacher(
-    payload: Omit<AdminTeacher, 'id' | 'username' | 'classesCount' | 'assignmentsCount'>,
-  ): void {
-    this.http
-      .post<{ teacher: AdminTeacher }>('/api/admin/teachers', {
-        first_name: payload.firstName,
-        last_name: payload.lastName,
-        email: payload.email,
-        phone: payload.phone,
-        department: payload.department,
-        specialization: payload.specialization,
-        class_teacher_of: payload.classTeacherOf,
-        status: payload.status,
-      })
-      .subscribe({
-        next: (res) => {
-          this.teachersSubject.next([res.teacher, ...this.teachersSubject.value]);
-          this.loadDashboard();
-        },
-      });
+  private toTeacherFormData(
+    payload: Partial<AdminTeacher> & {
+      profileImageFile?: File | null;
+      removeProfileImage?: boolean;
+    },
+    isUpdate = false,
+  ): FormData {
+    const form = new FormData();
+    if (isUpdate) {
+      form.append('_method', 'PUT');
+    }
+    if (payload.slug) form.append('slug', payload.slug);
+    if (payload.firstName !== undefined) form.append('first_name', payload.firstName);
+    if (payload.middleName) form.append('middle_name', payload.middleName);
+    if (payload.lastName !== undefined) form.append('last_name', payload.lastName);
+    if (payload.gender) form.append('gender', payload.gender);
+    if (payload.phone) form.append('phone', payload.phone);
+    if (payload.email) form.append('email', payload.email);
+    if (payload.address) form.append('address', payload.address);
+    if (payload.qualification) form.append('qualification', payload.qualification);
+    if (payload.specialization) form.append('specialization', payload.specialization);
+    if (payload.joiningDate) form.append('joining_date', payload.joiningDate);
+    if (payload.bio) form.append('bio', payload.bio);
+    form.append('is_visible', payload.isVisible === false ? '0' : '1');
+    if (payload.status !== undefined) form.append('status', payload.status);
+
+    if (payload.profileImageFile) {
+      form.append('profile_image', payload.profileImageFile);
+    } else if (payload.removeProfileImage) {
+      form.append('remove_profile_image', '1');
+    }
+
+    return form;
   }
 
-  updateTeacher(id: number, payload: Partial<AdminTeacher>): void {
-    this.http
-      .put<{ teacher: AdminTeacher }>(`/api/admin/teachers/${id}`, {
-        first_name: payload.firstName,
-        last_name: payload.lastName,
-        email: payload.email,
-        phone: payload.phone,
-        department: payload.department,
-        specialization: payload.specialization,
-        class_teacher_of: payload.classTeacherOf,
-        status: payload.status,
-      })
-      .subscribe({
-        next: (res) => {
+  addTeacher(
+    payload: Omit<AdminTeacher, 'id' | 'fullName'> & { profileImageFile?: File | null },
+  ) {
+    return this.http
+      .post<{ teacher: AdminTeacher }>('/api/admin/teachers', this.toTeacherFormData(payload))
+      .pipe(
+        tap((res) => {
+          this.teachersSubject.next([res.teacher, ...this.teachersSubject.value]);
+          this.loadDashboard();
+        }),
+      );
+  }
+
+  updateTeacher(
+    id: number,
+    payload: Partial<AdminTeacher> & {
+      profileImageFile?: File | null;
+      removeProfileImage?: boolean;
+    },
+  ) {
+    return this.http
+      .post<{ teacher: AdminTeacher }>(
+        `/api/admin/teachers/${id}`,
+        this.toTeacherFormData(payload, true),
+      )
+      .pipe(
+        tap((res) => {
           this.teachersSubject.next(
             this.teachersSubject.value.map((t) => (t.id === id ? res.teacher : t)),
           );
-        },
-      });
+        }),
+      );
   }
 
   // --- Notice Mutations ---

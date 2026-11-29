@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PublicGalleryAlbum } from '../models/gallery.models';
 import {
   LucideBell,
   LucideBlocks,
@@ -43,15 +44,62 @@ import type {
 export class SchoolContentService {
   private readonly http = inject(HttpClient);
   readonly dynamicHeroSlides = signal<{ src: string; alt: string }[]>([]);
+  readonly featuredAlbum = signal<PublicGalleryAlbum | null>(null);
+  readonly homeGalleryCategories = signal<
+    {
+      id: number;
+      name: string;
+      slug: string;
+      photos: {
+        id: number;
+        url: string;
+        alt: string;
+        caption?: string | null;
+        album_slug?: string | null;
+        album_title?: string | null;
+        category_slug: string;
+        category_name: string;
+      }[];
+    }[]
+  >([]);
+  readonly homeGalleryPhotos = signal<
+    {
+      id: number;
+      url: string;
+      alt: string;
+      caption?: string | null;
+      album_slug?: string | null;
+      album_title?: string | null;
+      category_slug: string;
+      category_name: string;
+    }[]
+  >([]);
+
+  private homepageRequested = false;
 
   loadHomepage(): void {
+    if (this.homepageRequested) return;
+    this.homepageRequested = true;
+
     this.http
-      .get<{ heroSlides?: { src: string; alt: string }[] }>('/api/public/homepage')
+      .get<{
+        heroSlides?: { src: string; alt: string }[];
+        featuredAlbum?: PublicGalleryAlbum | null;
+        homeGalleryCategories?: ReturnType<SchoolContentService['homeGalleryCategories']>;
+        homeGalleryPhotos?: ReturnType<SchoolContentService['homeGalleryPhotos']>;
+      }>('/api/public/homepage')
       .subscribe({
         next: (res) => {
           if (Array.isArray(res.heroSlides)) {
             this.dynamicHeroSlides.set(res.heroSlides);
           }
+          this.featuredAlbum.set(res.featuredAlbum ?? null);
+          this.homeGalleryCategories.set(
+            Array.isArray(res.homeGalleryCategories) ? res.homeGalleryCategories : [],
+          );
+          this.homeGalleryPhotos.set(
+            Array.isArray(res.homeGalleryPhotos) ? res.homeGalleryPhotos : [],
+          );
         },
       });
   }
@@ -70,9 +118,9 @@ export class SchoolContentService {
           icon: LucideHeartHandshake,
         },
         {
-          to: '/staff',
-          title: 'Teachers & Staff',
-          description: 'Meet the dedicated educators and staff guiding our students every day.',
+          to: '/teachers',
+          title: 'Teachers',
+          description: 'Meet the dedicated educators guiding our students every day.',
           icon: LucideUsersRound,
         },
       ],
@@ -469,7 +517,8 @@ export class SchoolContentService {
           '/notices': 'Notice Board',
           '/events': 'Upcoming Events',
           '/facilities': 'Facilities',
-          '/staff': 'Teachers & Staff',
+          '/teachers': 'Teachers',
+          '/staff': 'Teachers',
         };
         const page = article?.title ?? navTitle ?? extraTitles[path] ?? 'Page not found';
         return path === '/'
