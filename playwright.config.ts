@@ -4,6 +4,9 @@ export default defineConfig({
   testDir: './tests/visual',
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
   fullyParallel: true,
+  // Chromium occasionally rasterizes a few glyph-edge pixels differently.
+  // Keep a fixed allowance so longer full-page images get no extra tolerance.
+  expect: { toHaveScreenshot: { maxDiffPixels: 128 } },
   workers: 3,
   use: {
     baseURL: 'http://127.0.0.1:4317',
