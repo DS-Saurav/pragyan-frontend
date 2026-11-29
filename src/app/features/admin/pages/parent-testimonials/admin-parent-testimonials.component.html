@@ -1,0 +1,387 @@
+<div class="space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xl font-bold tracking-tight text-[#123552] sm:text-2xl">
+        Parent Testimonials
+      </h2>
+      <p class="mt-0.5 text-xs text-slate-500">
+        Manage testimonials displayed in the "Trusted by Parents" section.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="openAddModal()"
+      class="inline-flex items-center gap-1.5 rounded-xl bg-[#1c629e] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#124c7b]"
+    >
+      <span>+ Add Testimonial</span>
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div class="flex items-center justify-between rounded-2xl border border-[#e4eaf2] bg-white p-4 shadow-xs">
+      <div>
+        <p class="text-xs font-semibold text-slate-500">Total Testimonials</p>
+        <p class="mt-1 text-2xl font-bold text-[#123552]">{{ counts().all }}</p>
+      </div>
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf4fb] text-[#1c629e]">
+        <svg lucideMessageSquare [size]="18"></svg>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between rounded-2xl border border-[#e4eaf2] bg-white p-4 shadow-xs">
+      <div>
+        <p class="text-xs font-semibold text-slate-500">Active (Visible)</p>
+        <p class="mt-1 text-2xl font-bold text-emerald-600">{{ counts().active }}</p>
+      </div>
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+        <svg lucideCheckCircle2 [size]="18"></svg>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between rounded-2xl border border-[#e4eaf2] bg-white p-4 shadow-xs">
+      <div>
+        <p class="text-xs font-semibold text-slate-500">Inactive (Hidden)</p>
+        <p class="mt-1 text-2xl font-bold text-amber-600">{{ counts().inactive }}</p>
+      </div>
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <svg lucideXCircle [size]="18"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Directory Card -->
+  <div class="overflow-hidden rounded-2xl border border-[#e4eaf2] bg-white shadow-sm">
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4eaf2] bg-[#f8fafc] px-4 py-3">
+      <input
+        type="search"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+        placeholder="Search parent name or testimonial..."
+        aria-label="Search parent testimonials"
+        class="h-9 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-xs text-[#123552] placeholder:text-slate-400 focus:border-[#1c629e] focus:outline-none focus:ring-2 focus:ring-[#1c629e]/15 sm:w-72"
+      />
+
+      <div class="flex items-center gap-1.5">
+        @for (tab of ['all', 'active', 'inactive']; track tab) {
+          <button
+            type="button"
+            (click)="statusTab.set($any(tab))"
+            [class]="
+              'rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ' +
+              (statusTab() === tab
+                ? 'bg-[#1c629e] text-white'
+                : 'border border-[#cbd5e1] bg-white text-slate-600 hover:bg-slate-50')
+            "
+          >
+            {{ tab }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="min-w-full border-collapse text-left text-xs">
+        <thead>
+          <tr class="border-b border-[#e4eaf2] bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <th class="px-4 py-3">Parent</th>
+            <th class="px-4 py-3">Testimonial</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#e4eaf2] bg-white">
+          @for (item of filteredTestimonials(); track item.id) {
+            <tr class="transition hover:bg-[#f0f7fc]/60">
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[#e4eaf2] bg-[#eaf4fb]">
+                    @if (item.parentImage) {
+                      <img
+                        [src]="item.parentImage"
+                        [alt]="item.parentName"
+                        class="h-full w-full object-cover object-top"
+                      />
+                    } @else {
+                      <div class="flex h-full w-full items-center justify-center text-xs font-bold text-[#1c629e]">
+                        {{ initials(item.parentName) }}
+                      </div>
+                    }
+                  </div>
+                  <div>
+                    <span class="block font-semibold text-[#123552]">{{ item.parentName }}</span>
+                    @if (item.studentName) {
+                      <span class="block text-[11px] text-[#1c629e]">
+                        Parent of {{ item.studentName }}
+                        @if (item.studentClass) {
+                          ({{ item.studentClass }})
+                        }
+                      </span>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td class="max-w-md px-4 py-3.5 text-slate-600">
+                <p class="line-clamp-2">{{ item.testimonial }}</p>
+              </td>
+              <td class="px-4 py-3.5">
+                <button
+                  type="button"
+                  (click)="toggleStatus(item)"
+                  [class]="
+                    'rounded-full px-2.5 py-1 text-[10px] font-bold uppercase transition ' +
+                    (item.isActive
+                      ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                  "
+                  title="Click to toggle active status"
+                >
+                  {{ item.isActive ? 'Active' : 'Inactive' }}
+                </button>
+              </td>
+              <td class="px-4 py-3.5 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    (click)="openEditModal(item)"
+                    class="inline-flex items-center gap-1 rounded-lg bg-[#eaf4fb] px-2.5 py-1.5 text-[11px] font-semibold text-[#1c629e] transition hover:bg-[#d8ecfa]"
+                  >
+                    <svg lucidePencil [size]="12"></svg>
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="remove(item)"
+                    class="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-100"
+                  >
+                    <svg lucideTrash2 [size]="12"></svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="px-6 py-12 text-center">
+                <p class="text-sm font-semibold text-[#123552]">No parent testimonials found</p>
+                <p class="mt-1 text-xs text-slate-500">
+                  Add a parent testimonial to display in the "Trusted by Parents" section.
+                </p>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  @if (modalOpen()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[#123552]/45 p-4 backdrop-blur-xs"
+      (click)="closeModals()"
+    >
+      <div
+        class="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#e4eaf2] bg-white shadow-2xl"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between border-b border-[#e4eaf2] bg-white px-6 py-4">
+          <div>
+            <h3 class="text-lg font-bold tracking-tight text-[#123552]">
+              {{ editingId() === null ? 'Add Parent Testimonial' : 'Edit Parent Testimonial' }}
+            </h3>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Parent photo is optional; active testimonials appear on the homepage.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close modal"
+            (click)="closeModals()"
+            class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e4eaf2] bg-[#f8fafc] text-base font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#123552]"
+          >
+            &times;
+          </button>
+        </div>
+
+        <form
+          id="parentTestimonialForm"
+          [formGroup]="form"
+          (ngSubmit)="save()"
+          class="flex-1 space-y-4 overflow-y-auto p-6"
+        >
+          @if (formError()) {
+            <div
+              role="alert"
+              class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+            >
+              {{ formError() }}
+            </div>
+          }
+
+          <!-- Optional Parent Image -->
+          <div class="flex items-center gap-4 rounded-xl border border-[#e4eaf2] bg-[#f8fafc] p-3.5">
+            <div class="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-[#cbd5e1] bg-white">
+              @if (imagePreviewUrl()) {
+                <img
+                  [src]="imagePreviewUrl()"
+                  alt="Parent photo preview"
+                  class="h-full w-full object-cover object-top"
+                />
+              } @else {
+                <div class="flex h-full w-full items-center justify-center text-[10px] font-semibold text-slate-400">
+                  Optional
+                </div>
+              }
+            </div>
+            <div class="flex-1">
+              <p class="text-xs font-semibold text-[#123552]">Parent Photo (Optional)</p>
+              <p class="mt-0.5 text-[11px] text-slate-500">JPG, PNG, or WEBP up to 5 MB.</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <label
+                  class="inline-flex cursor-pointer items-center rounded-lg border border-[#cbd5e1] bg-white px-3 py-1.5 text-xs font-semibold text-[#123552] transition hover:bg-slate-50"
+                >
+                  <span>{{ imagePreviewUrl() ? 'Change Photo' : 'Upload Photo' }}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    (change)="onImageSelected($event)"
+                    class="sr-only"
+                  />
+                </label>
+                @if (imagePreviewUrl()) {
+                  <button
+                    type="button"
+                    (click)="clearImage()"
+                    class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                  >
+                    Remove
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-[#123552]">
+              Parent Name <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              formControlName="parentName"
+              required
+              placeholder="e.g. Dhurba Prasad Dahal"
+              class="h-10 w-full rounded-xl border border-[#cbd5e1] bg-white px-3.5 text-sm text-[#123552] placeholder:text-slate-400 focus:border-[#1c629e] focus:outline-none focus:ring-2 focus:ring-[#1c629e]/15"
+            />
+            @if (form.controls.parentName.touched && form.controls.parentName.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">Parent name is required.</p>
+            }
+          </div>
+
+          <!-- Student Search & Select -->
+          <div class="relative">
+            <label class="mb-1.5 block text-xs font-semibold text-[#123552]">
+              Student (Search &amp; Select)
+            </label>
+            @if (selectedStudent(); as student) {
+              <div
+                class="flex items-center justify-between rounded-xl border border-[#cbd5e1] bg-[#eaf4fb]/60 px-3.5 py-2 text-xs"
+              >
+                <div>
+                  <span class="font-semibold text-[#123552]">{{ student.name }}</span>
+                  @if (student.classApplied) {
+                    <span class="ml-1.5 text-slate-500">({{ student.classApplied }})</span>
+                  }
+                </div>
+                <button
+                  type="button"
+                  (click)="clearSelectedStudent()"
+                  class="rounded-md px-2 py-0.5 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-50"
+                >
+                  Clear
+                </button>
+              </div>
+            } @else {
+              <input
+                type="search"
+                [value]="studentSearch()"
+                (focus)="studentDropdownOpen.set(true)"
+                (input)="studentSearch.set($any($event.target).value); studentDropdownOpen.set(true)"
+                placeholder="Search student by name, grade, or admission no..."
+                class="h-10 w-full rounded-xl border border-[#cbd5e1] bg-white px-3.5 text-sm text-[#123552] placeholder:text-slate-400 focus:border-[#1c629e] focus:outline-none focus:ring-2 focus:ring-[#1c629e]/15"
+              />
+              @if (studentDropdownOpen()) {
+                <div
+                  class="mt-1 max-h-44 overflow-y-auto rounded-xl border border-[#e4eaf2] bg-white py-1 shadow-lg"
+                >
+                  @for (s of matchingStudents(); track s.id) {
+                    <button
+                      type="button"
+                      (click)="selectStudent(s)"
+                      class="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition hover:bg-[#eaf4fb]"
+                    >
+                      <span class="font-semibold text-[#123552]">
+                        {{ s.firstName }} {{ s.lastName }}
+                      </span>
+                      <span class="text-[11px] text-slate-500">
+                        {{ s.classApplied || s.admNumber }}
+                      </span>
+                    </button>
+                  } @empty {
+                    <p class="px-3.5 py-2 text-xs text-slate-400">No matching students found.</p>
+                  }
+                </div>
+              }
+            }
+          </div>
+
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-[#123552]">
+              Testimonial <span class="text-rose-500">*</span>
+            </label>
+            <textarea
+              rows="4"
+              formControlName="testimonial"
+              required
+              placeholder="Share the parent's experience with Pragyan Paathshala..."
+              class="w-full rounded-xl border border-[#cbd5e1] bg-white px-3.5 py-2.5 text-sm text-[#123552] placeholder:text-slate-400 focus:border-[#1c629e] focus:outline-none focus:ring-2 focus:ring-[#1c629e]/15"
+            ></textarea>
+            @if (form.controls.testimonial.touched && form.controls.testimonial.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">Testimonial text is required.</p>
+            }
+          </div>
+
+          <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e4eaf2] bg-[#f8fafc] p-3 text-xs font-semibold text-[#123552]">
+            <input
+              type="checkbox"
+              formControlName="isActive"
+              class="h-4 w-4 rounded border-[#cbd5e1] text-[#1c629e] focus:ring-[#1c629e]"
+            />
+            <span>Active (show on public homepage)</span>
+          </label>
+        </form>
+
+        <div class="flex justify-end gap-2.5 border-t border-[#e4eaf2] bg-[#f8fafc] px-6 py-4">
+          <button
+            type="button"
+            (click)="closeModals()"
+            class="rounded-xl border border-[#e4eaf2] bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="parentTestimonialForm"
+            [disabled]="saving()"
+            class="rounded-xl bg-[#1c629e] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#124c7b] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ saving() ? 'Saving...' : editingId() === null ? 'Save Testimonial' : 'Update Testimonial' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

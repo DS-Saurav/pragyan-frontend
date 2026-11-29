@@ -377,7 +377,7 @@
         (pointerup)="onTestimonialPointerUp($event)"
         (pointercancel)="onTestimonialPointerCancel()"
       >
-        @for (item of parentTestimonials; track item.id; let idx = $index) {
+        @for (item of parentTestimonials(); track item.id; let idx = $index) {
           <article
             #testimonialCard
             (click)="idx !== activeTestimonial() && setTestimonial(idx)"
@@ -396,12 +396,20 @@
               ></div>
 
               <div class="relative md:col-span-5 bg-[var(--bg)]">
-                <img
-                  [src]="item.photo"
-                  [alt]="item.parentName"
-                  loading="lazy"
-                  class="h-52 w-full object-cover object-top md:h-full md:min-h-[220px]"
-                />
+                @if (item.photo) {
+                  <img
+                    [src]="item.photo"
+                    [alt]="item.parentName"
+                    loading="lazy"
+                    class="h-52 w-full object-cover object-top md:h-full md:min-h-[220px]"
+                  />
+                } @else {
+                  <div
+                    class="flex h-52 w-full items-center justify-center bg-[var(--blue-light)] text-4xl font-bold text-[var(--blue-deep)] md:h-full md:min-h-[220px]"
+                  >
+                    {{ item.parentName.slice(0, 1).toUpperCase() }}
+                  </div>
+                }
               </div>
 
               <div
@@ -437,7 +445,7 @@
     </div>
 
     <div class="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Testimonial slides">
-      @for (item of parentTestimonials; track item.id; let idx = $index) {
+      @for (item of parentTestimonials(); track item.id; let idx = $index) {
         <button
           type="button"
           (click)="setTestimonial(idx)"

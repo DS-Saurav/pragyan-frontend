@@ -86,6 +86,13 @@ export const ADMIN_ROUTES: Routes = [
           import('./pages/teachers/admin-teachers.component').then((m) => m.AdminTeachersComponent),
       },
       {
+        path: 'parent-testimonials',
+        loadComponent: () =>
+          import('./pages/parent-testimonials/admin-parent-testimonials.component').then(
+            (m) => m.AdminParentTestimonialsComponent,
+          ),
+      },
+      {
         path: 'notices',
         loadComponent: () =>
           import('./pages/notices/admin-notices.component').then((m) => m.AdminNoticesComponent),

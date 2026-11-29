@@ -38,6 +38,7 @@ export interface AdminStudent {
   admNumber: string;
   firstName: string;
   lastName: string;
+  photo?: string;
   gender: 'Male' | 'Female' | 'Other';
   dob: string;
   dobBs: string;
@@ -89,6 +90,19 @@ export interface AdminTeacher {
   bio: string;
   isVisible: boolean;
   status: TeacherStatus;
+}
+
+export interface AdminParentTestimonial {
+  id: number;
+  studentId: number | null;
+  studentName: string;
+  studentClass: string;
+  parentName: string;
+  parentImage: string;
+  testimonial: string;
+  isActive: boolean;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export type PublicationState = 'draft' | 'review' | 'approved' | 'scheduled' | 'published' | 'withdrawn' | 'archived';

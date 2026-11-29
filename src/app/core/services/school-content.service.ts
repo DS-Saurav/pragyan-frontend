@@ -74,6 +74,17 @@ export class SchoolContentService {
       category_name: string;
     }[]
   >([]);
+  readonly parentTestimonials = signal<
+    {
+      id: number;
+      studentId?: number | null;
+      studentName?: string;
+      studentClass?: string;
+      parentName: string;
+      parentImage: string;
+      testimonial: string;
+    }[]
+  >([]);
 
   private homepageRequested = false;
 
@@ -87,6 +98,7 @@ export class SchoolContentService {
         featuredAlbum?: PublicGalleryAlbum | null;
         homeGalleryCategories?: ReturnType<SchoolContentService['homeGalleryCategories']>;
         homeGalleryPhotos?: ReturnType<SchoolContentService['homeGalleryPhotos']>;
+        parentTestimonials?: ReturnType<SchoolContentService['parentTestimonials']>;
       }>('/api/public/homepage')
       .subscribe({
         next: (res) => {
@@ -99,6 +111,9 @@ export class SchoolContentService {
           );
           this.homeGalleryPhotos.set(
             Array.isArray(res.homeGalleryPhotos) ? res.homeGalleryPhotos : [],
+          );
+          this.parentTestimonials.set(
+            Array.isArray(res.parentTestimonials) ? res.parentTestimonials : [],
           );
         },
       });

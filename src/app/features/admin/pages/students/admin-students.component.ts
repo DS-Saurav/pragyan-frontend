@@ -3,14 +3,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
   LucideAlertTriangle,
-  LucideBarChart3,
-  LucideCalendar,
-  LucideCoins,
-  LucideContact,
+  LucideCheckCircle2,
+  LucideGraduationCap,
   LucidePencil,
   LucideTrash2,
-  LucideUsers,
+  LucideXCircle,
 } from '@lucide/angular';
+import { BsDatePickerComponent } from '../../../../shared/components/bs-date-picker/bs-date-picker.component';
 import type { AdminStudent, StudentHouse, StudentStatus } from '../../models/admin.models';
 import { AdminDataService } from '../../services/admin-data.service';
 import { AdminFlashService } from '../../services/admin-flash.service';
@@ -20,14 +19,13 @@ import { AdminFlashService } from '../../services/admin-flash.service';
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    BsDatePickerComponent,
     LucideAlertTriangle,
-    LucideCoins,
-    LucideCalendar,
-    LucideBarChart3,
-    LucideUsers,
-    LucideContact,
+    LucideCheckCircle2,
+    LucideGraduationCap,
     LucidePencil,
     LucideTrash2,
+    LucideXCircle,
   ],
   templateUrl: './admin-students.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,7 +59,18 @@ export class AdminStudentsComponent {
   protected readonly editingStudentId = signal<number | null>(null);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
-  protected readonly quickModal = signal<{ type: string; studentName: string } | null>(null);
+  protected readonly selectedPhotoFile = signal<File | null>(null);
+  protected readonly photoPreviewUrl = signal<string>('');
+  protected readonly removeExistingPhoto = signal(false);
+
+  protected selectedPhotoMeta(): string {
+    const file = this.selectedPhotoFile();
+    if (!file) return '';
+    const kb = file.size / 1024;
+    return kb >= 1024
+      ? `${file.name} (${(kb / 1024).toFixed(2)} MB)`
+      : `${file.name} (${Math.round(kb)} KB)`;
+  }
 
   constructor() {
     this.data.loadStudents();
@@ -72,7 +81,8 @@ export class AdminStudentsComponent {
     return {
       all: all.length,
       active: all.filter((s) => s.status === 'active').length,
-      inactive: all.filter((s) => s.status === 'inactive').length,
+      inactive: all.filter((s) => s.status !== 'active').length,
+      allergies: all.filter((s) => s.hasAllergies).length,
       transferred: all.filter((s) => s.status === 'transferred').length,
       passed_out: all.filter((s) => s.status === 'passed_out').length,
       suspended: all.filter((s) => s.status === 'suspended').length,
@@ -107,8 +117,8 @@ export class AdminStudentsComponent {
     firstName: ['', Validators.required],
     lastName: ['', Validators.required],
     gender: ['Male' as 'Male' | 'Female' | 'Other', Validators.required],
-    dob: ['', Validators.required],
-    dobBs: [''],
+    dob: [''],
+    dobBs: ['', Validators.required],
     languagesSpoken: [''],
     address: [''],
     classApplied: ['Class 1', Validators.required],
@@ -146,6 +156,9 @@ export class AdminStudentsComponent {
 
   protected openAddModal(): void {
     this.formError.set(null);
+    this.selectedPhotoFile.set(null);
+    this.photoPreviewUrl.set('');
+    this.removeExistingPhoto.set(false);
     this.studentForm.reset({
       firstName: '',
       lastName: '',
@@ -173,6 +186,9 @@ export class AdminStudentsComponent {
   protected openEditModal(student: AdminStudent): void {
     this.formError.set(null);
     this.editingStudentId.set(student.id);
+    this.selectedPhotoFile.set(null);
+    this.photoPreviewUrl.set(student.photo || '');
+    this.removeExistingPhoto.set(false);
     this.studentForm.patchValue({
       firstName: student.firstName,
       lastName: student.lastName,
@@ -197,6 +213,43 @@ export class AdminStudentsComponent {
     this.editModalOpen.set(true);
   }
 
+  protected onPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (!file) return;
+
+    this.formError.set(null);
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.formError.set('Student photo must be a JPG, PNG, or WEBP file.');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.formError.set('Student photo must be 5 MB or smaller.');
+      input.value = '';
+      return;
+    }
+
+    this.selectedPhotoFile.set(file);
+    this.removeExistingPhoto.set(false);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.photoPreviewUrl.set(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  protected clearPhoto(): void {
+    this.selectedPhotoFile.set(null);
+    this.photoPreviewUrl.set('');
+    this.removeExistingPhoto.set(true);
+  }
+
   protected saveNewStudent(): void {
     if (this.studentForm.invalid) {
       this.studentForm.markAllAsTouched();
@@ -205,17 +258,22 @@ export class AdminStudentsComponent {
     }
     this.saving.set(true);
     this.formError.set(null);
-    this.data.addStudent(this.studentForm.getRawValue()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.addModalOpen.set(false);
-        this.flash.success('Student record added.');
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.formError.set(this.extractApiError(err, 'Failed to add student.'));
-      },
-    });
+    this.data
+      .addStudent({
+        ...this.studentForm.getRawValue(),
+        photoFile: this.selectedPhotoFile(),
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.addModalOpen.set(false);
+          this.flash.success('Student record added.');
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.formError.set(this.extractApiError(err, 'Failed to add student.'));
+        },
+      });
   }
 
   protected saveEditedStudent(): void {
@@ -227,17 +285,23 @@ export class AdminStudentsComponent {
     }
     this.saving.set(true);
     this.formError.set(null);
-    this.data.updateStudent(id, this.studentForm.getRawValue()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.editModalOpen.set(false);
-        this.flash.success('Student details updated.');
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.formError.set(this.extractApiError(err, 'Failed to update student.'));
-      },
-    });
+    this.data
+      .updateStudent(id, {
+        ...this.studentForm.getRawValue(),
+        photoFile: this.selectedPhotoFile(),
+        removePhoto: this.removeExistingPhoto(),
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.editModalOpen.set(false);
+          this.flash.success('Student details updated.');
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.formError.set(this.extractApiError(err, 'Failed to update student.'));
+        },
+      });
   }
 
   protected changeStatus(id: number, event: Event): void {
@@ -268,7 +332,6 @@ export class AdminStudentsComponent {
   protected closeAllModals(): void {
     this.addModalOpen.set(false);
     this.editModalOpen.set(false);
-    this.quickModal.set(null);
   }
 
   protected initials(student: AdminStudent): string {

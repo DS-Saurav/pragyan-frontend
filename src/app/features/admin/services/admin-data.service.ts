@@ -49,6 +49,7 @@ import type {
   AdminMenuSection,
   AdminNewsStory,
   AdminNotice,
+  AdminParentTestimonial,
   AdminSchoolClass,
   AdminSchoolSettings,
   AdminStudent,
@@ -170,6 +171,7 @@ export class AdminDataService {
         { label: 'Media Library', icon: LucideImages, route: '/admin/media' },
         { label: 'News', icon: LucideNewspaper, route: '/admin/news' },
         { label: 'Gallery', icon: LucideImages, route: '/admin/gallery' },
+        { label: 'Parent Testimonials', icon: LucideMessageSquare, route: '/admin/parent-testimonials' },
         { label: 'Pages', icon: LucideFileText, route: '/admin/public-pages' },
       ],
     },
@@ -211,6 +213,11 @@ export class AdminDataService {
 
   private readonly teachersSubject = new BehaviorSubject<AdminTeacher[]>([]);
   readonly teachers = toSignal(this.teachersSubject.asObservable(), { initialValue: [] });
+
+  private readonly parentTestimonialsSubject = new BehaviorSubject<AdminParentTestimonial[]>([]);
+  readonly parentTestimonials = toSignal(this.parentTestimonialsSubject.asObservable(), {
+    initialValue: [],
+  });
 
   private readonly noticesSubject = new BehaviorSubject<AdminNotice[]>([]);
   readonly notices = toSignal(this.noticesSubject.asObservable(), { initialValue: [] });
@@ -345,9 +352,11 @@ export class AdminDataService {
   }
 
   // --- Student Mutations ---
-  addStudent(payload: Omit<AdminStudent, 'id' | 'admNumber'>): Observable<{ student: AdminStudent }> {
+  addStudent(
+    payload: Omit<AdminStudent, 'id' | 'admNumber'> & { photoFile?: File | null },
+  ): Observable<{ student: AdminStudent }> {
     return this.http
-      .post<{ student: AdminStudent }>('/api/admin/students', this.toSnakeStudent(payload))
+      .post<{ student: AdminStudent }>('/api/admin/students', this.toStudentFormData(payload))
       .pipe(
         tap((res) => {
           this.studentsSubject.next([res.student, ...this.studentsSubject.value]);
@@ -356,9 +365,15 @@ export class AdminDataService {
       );
   }
 
-  updateStudent(id: number, payload: Partial<AdminStudent>): Observable<{ student: AdminStudent }> {
+  updateStudent(
+    id: number,
+    payload: Partial<AdminStudent> & { photoFile?: File | null; removePhoto?: boolean },
+  ): Observable<{ student: AdminStudent }> {
     return this.http
-      .put<{ student: AdminStudent }>(`/api/admin/students/${id}`, this.toSnakeStudent(payload))
+      .post<{ student: AdminStudent }>(
+        `/api/admin/students/${id}`,
+        this.toStudentFormData(payload, true),
+      )
       .pipe(
         tap((res) => {
           this.studentsSubject.next(
@@ -481,6 +496,116 @@ export class AdminDataService {
           );
         }),
       );
+  }
+
+  // --- Parent Testimonials ---
+  loadParentTestimonials(): void {
+    this.http
+      .get<{ testimonials: AdminParentTestimonial[] }>('/api/admin/parent-testimonials')
+      .subscribe({
+        next: (res) => this.parentTestimonialsSubject.next(res.testimonials ?? []),
+      });
+  }
+
+  private toTestimonialFormData(
+    payload: {
+      studentId?: number | null;
+      parentName?: string;
+      testimonial?: string;
+      isActive?: boolean;
+      parentImageFile?: File | null;
+      removeParentImage?: boolean;
+    },
+    isUpdate = false,
+  ): FormData {
+    const form = new FormData();
+    if (isUpdate) {
+      form.append('_method', 'PUT');
+    }
+    if (payload.studentId !== undefined) {
+      form.append('student_id', payload.studentId ? String(payload.studentId) : '');
+    }
+    if (payload.parentName !== undefined) form.append('parent_name', payload.parentName);
+    if (payload.testimonial !== undefined) form.append('testimonial', payload.testimonial);
+    form.append('is_active', payload.isActive === false ? '0' : '1');
+    if (payload.parentImageFile) {
+      form.append('parent_image', payload.parentImageFile);
+    } else if (payload.removeParentImage) {
+      form.append('remove_parent_image', '1');
+    }
+    return form;
+  }
+
+  addParentTestimonial(payload: {
+    studentId?: number | null;
+    parentName: string;
+    testimonial: string;
+    isActive: boolean;
+    parentImageFile?: File | null;
+  }) {
+    return this.http
+      .post<{ testimonial: AdminParentTestimonial }>(
+        '/api/admin/parent-testimonials',
+        this.toTestimonialFormData(payload),
+      )
+      .pipe(
+        tap((res) => {
+          this.parentTestimonialsSubject.next([
+            res.testimonial,
+            ...this.parentTestimonialsSubject.value,
+          ]);
+        }),
+      );
+  }
+
+  updateParentTestimonial(
+    id: number,
+    payload: {
+      studentId?: number | null;
+      parentName: string;
+      testimonial: string;
+      isActive: boolean;
+      parentImageFile?: File | null;
+      removeParentImage?: boolean;
+    },
+  ) {
+    return this.http
+      .post<{ testimonial: AdminParentTestimonial }>(
+        `/api/admin/parent-testimonials/${id}`,
+        this.toTestimonialFormData(payload, true),
+      )
+      .pipe(
+        tap((res) => {
+          this.parentTestimonialsSubject.next(
+            this.parentTestimonialsSubject.value.map((t) => (t.id === id ? res.testimonial : t)),
+          );
+        }),
+      );
+  }
+
+  toggleParentTestimonial(id: number) {
+    return this.http
+      .patch<{ testimonial: AdminParentTestimonial }>(
+        `/api/admin/parent-testimonials/${id}/toggle`,
+        {},
+      )
+      .pipe(
+        tap((res) => {
+          this.parentTestimonialsSubject.next(
+            this.parentTestimonialsSubject.value.map((t) => (t.id === id ? res.testimonial : t)),
+          );
+        }),
+      );
+  }
+
+  deleteParentTestimonial(id: number) {
+    return this.http.delete<{ deleted: boolean }>(`/api/admin/parent-testimonials/${id}`).pipe(
+      tap(() => {
+        this.parentTestimonialsSubject.next(
+          this.parentTestimonialsSubject.value.filter((t) => t.id !== id),
+        );
+      }),
+    );
   }
 
   // --- Notice Mutations ---
@@ -620,27 +745,40 @@ export class AdminDataService {
     });
   }
 
-  private toSnakeStudent(p: Partial<AdminStudent>): Record<string, unknown> {
-    return {
-      first_name: p.firstName,
-      last_name: p.lastName,
-      gender: p.gender,
-      dob: p.dob,
-      dob_bs: p.dobBs || null,
-      languages_spoken: p.languagesSpoken || null,
-      address: p.address || null,
-      class_applied: p.classApplied,
-      roll_no: p.rollNo ?? 1,
-      academic_year: p.academicYear,
-      status: p.status ?? 'active',
-      house: p.house,
-      eal: p.eal,
-      admission_date: p.admissionDate || null,
-      previous_school: p.previousSchool || null,
-      blood_group: p.bloodGroup || null,
-      emergency_contact: p.emergencyContact || null,
-      hobbies: p.hobbies || null,
-      has_allergies: Boolean(p.hasAllergies),
-    };
+  private toStudentFormData(
+    p: Partial<AdminStudent> & { photoFile?: File | null; removePhoto?: boolean },
+    isUpdate = false,
+  ): FormData {
+    const form = new FormData();
+    if (isUpdate) {
+      form.append('_method', 'PUT');
+    }
+    if (p.firstName !== undefined) form.append('first_name', p.firstName);
+    if (p.lastName !== undefined) form.append('last_name', p.lastName);
+    if (p.gender !== undefined) form.append('gender', p.gender);
+    if (p.dob) form.append('dob', p.dob);
+    if (p.dobBs) form.append('dob_bs', p.dobBs);
+    if (p.languagesSpoken) form.append('languages_spoken', p.languagesSpoken);
+    if (p.address) form.append('address', p.address);
+    if (p.classApplied !== undefined) form.append('class_applied', p.classApplied);
+    form.append('roll_no', String(p.rollNo ?? 1));
+    if (p.academicYear) form.append('academic_year', p.academicYear);
+    form.append('status', p.status ?? 'active');
+    if (p.house) form.append('house', p.house);
+    if (p.eal) form.append('eal', p.eal);
+    if (p.admissionDate) form.append('admission_date', p.admissionDate);
+    if (p.previousSchool) form.append('previous_school', p.previousSchool);
+    if (p.bloodGroup) form.append('blood_group', p.bloodGroup);
+    if (p.emergencyContact) form.append('emergency_contact', p.emergencyContact);
+    if (p.hobbies) form.append('hobbies', p.hobbies);
+    form.append('has_allergies', p.hasAllergies ? '1' : '0');
+
+    if (p.photoFile) {
+      form.append('photo', p.photoFile);
+    } else if (p.removePhoto) {
+      form.append('remove_photo', '1');
+    }
+
+    return form;
   }
 }

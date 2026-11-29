@@ -68,7 +68,7 @@ export class HomeComponent {
   private testimonialPointerStartX: number | null = null;
   private testimonialTimer: number | null = null;
   protected readonly activeTestimonial = signal(0);
-  protected readonly parentTestimonials = [
+  private readonly fallbackTestimonials = [
     {
       id: 'parent-1',
       headline: 'Choosing Pragyan Paathshala has been one of the best decisions for our child’s future.',
@@ -101,8 +101,32 @@ export class HomeComponent {
     },
   ];
 
+  protected readonly parentTestimonials = computed(() => {
+    const dbItems = this.content.parentTestimonials();
+    if (dbItems.length > 0) {
+      return dbItems.map((item) => {
+        const relation = item.studentName
+          ? item.studentClass
+            ? `Parent of ${item.studentName} (${item.studentClass})`
+            : `Parent of ${item.studentName}`
+          : 'Parent';
+
+        return {
+          id: String(item.id),
+          headline: item.parentName,
+          quote: item.testimonial,
+          parentName: item.parentName,
+          parentRelation: relation,
+          photo: item.parentImage,
+          stars: [1, 2, 3, 4, 5],
+        };
+      });
+    }
+    return this.fallbackTestimonials;
+  });
+
   protected setTestimonial(index: number, resetAutoplay = true): void {
-    const total = this.parentTestimonials.length;
+    const total = this.parentTestimonials().length;
     if (total === 0) return;
     this.activeTestimonial.set((index + total) % total);
     if (resetAutoplay) {
@@ -114,7 +138,7 @@ export class HomeComponent {
     this.stopTestimonialAutoplay();
     if (
       !isPlatformBrowser(this.platformId) ||
-      this.parentTestimonials.length <= 1 ||
+      this.parentTestimonials().length <= 1 ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       return;
@@ -180,7 +204,7 @@ export class HomeComponent {
   }
 
   protected getTestimonialOffset(index: number): number {
-    const total = this.parentTestimonials.length;
+    const total = this.parentTestimonials().length;
     if (total <= 1) return 0;
     let diff = index - this.activeTestimonial();
     const half = total / 2;
