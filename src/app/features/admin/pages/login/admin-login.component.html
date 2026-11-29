@@ -1,128 +1,100 @@
-<div class="grid min-h-screen font-sans antialiased text-slate-900 lg:grid-cols-2">
-  <!-- Left Branding Panel -->
-  <aside
-    class="hidden flex-col justify-between bg-gradient-to-br from-[#123552] via-[#124c7b] to-[#1c629e] p-10 text-white lg:flex"
-  >
-    <a routerLink="/" class="flex items-center gap-3">
-      <span class="flex h-10 items-center justify-center rounded-xl bg-white px-2.5 py-1 shadow-sm">
-        <img src="/images/school-wordmark.png" alt="" class="h-7 w-auto object-contain" />
+<main class="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg)] px-4 py-10 font-sans antialiased text-[var(--navy)]">
+  <div class="w-full max-w-[400px]">
+    <a routerLink="/" class="mb-6 flex flex-col items-center text-center group">
+      <span
+        class="text-2xl font-extrabold tracking-[-0.025em] text-[var(--navy)] group-hover:text-[var(--blue)] transition-colors"
+        style="font-family: var(--heading)"
+      >
+        {{ schoolName }}
       </span>
-      <span class="text-lg font-extrabold" style="font-family: var(--heading)">{{ schoolName }}</span>
+      <span class="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--blue)]">
+        School Management Portal
+      </span>
     </a>
 
-    <div>
-      <p class="text-[11px] font-bold uppercase tracking-widest text-[#fdd419]">
-        School Management System
-      </p>
-      <h1 class="mt-4 max-w-md text-3xl font-extrabold leading-tight" style="font-family: var(--heading)">
-        One place for your school's daily work.
-      </h1>
-      <p class="mt-4 max-w-md text-sm leading-relaxed text-[#eaf4fb]">
-        Admissions, students, attendance, exams, finance, communication and support — organised and
-        accessible to the right people.
-      </p>
-      <ul class="mt-8 space-y-3 text-sm text-slate-100">
-        <li class="flex items-center gap-3">
-          <svg lucideCheckCircle2 [size]="16" class="text-[#fdd419]"></svg>
-          Role-based access
-        </li>
-        <li class="flex items-center gap-3">
-          <svg lucideCheckCircle2 [size]="16" class="text-[#fdd419]"></svg>
-          Clear, responsive workspace
-        </li>
-        <li class="flex items-center gap-3">
-          <svg lucideCheckCircle2 [size]="16" class="text-[#fdd419]"></svg>
-          Works on desktop and mobile
-        </li>
-      </ul>
-    </div>
+    <div class="rounded-2xl border border-[var(--line)] bg-white p-6 shadow-sm sm:p-8">
+      <div class="mb-6 text-center">
+        <h1 class="text-xl font-bold tracking-[-0.02em] text-[var(--navy)]">Admin Sign In</h1>
+        <p class="mt-1 text-sm text-[var(--muted-ink)]">Enter your credentials to continue.</p>
+      </div>
 
-    <p class="text-xs text-slate-400">
-      &copy; {{ currentYear }} {{ schoolName }}. Developed by Saurav Acharya.
-    </p>
-  </aside>
+      @if (errorMessage(); as err) {
+        <div class="mb-5 ui-alert ui-alert-error" role="alert">
+          <span>{{ err }}</span>
+        </div>
+      }
 
-  <!-- Right Login Form -->
-  <main class="flex flex-col justify-center bg-[#fffdf5] px-4 py-10 sm:px-6 lg:px-12">
-    <div class="mx-auto w-full max-w-md">
-      <a routerLink="/" class="mb-8 flex items-center gap-3 lg:hidden">
-        <span
-          class="flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 py-1 shadow-sm"
-        >
-          <img src="/images/school-wordmark.png" alt="" class="h-7 w-auto object-contain" />
-        </span>
-        <span class="text-lg font-extrabold text-[#123552]" style="font-family: var(--heading)">{{ schoolName }}</span>
-      </a>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+        <div>
+          <label hlmLabel for="email" class="block text-sm font-semibold text-[var(--navy)]">
+            Email
+          </label>
+          <input
+            hlmInput
+            id="email"
+            type="email"
+            formControlName="email"
+            required
+            autofocus
+            autocomplete="username"
+            placeholder="name@pragyan.edu.np"
+            class="mt-1.5 block h-10 w-full rounded-xl border border-[var(--line)] bg-white px-3.5 text-sm text-[var(--navy)] transition focus:border-[var(--blue)] focus:outline-none focus:ring-2 focus:ring-[var(--blue)]/20"
+          />
+        </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        @if (errorMessage(); as err) {
-          <div class="mb-4 ui-alert ui-alert-error" role="alert">
-            <span>{{ err }}</span>
-          </div>
-        }
-
-        <form [formGroup]="form" (ngSubmit)="onSubmit()">
-          <div>
-            <label hlmLabel for="email" class="block text-sm font-medium text-gray-700">Email</label>
-            <input
-              hlmInput
-              id="email"
-              type="email"
-              formControlName="email"
-              required
-              autofocus
-              autocomplete="username"
-              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-            />
-          </div>
-
-          <div class="mt-4">
-            <label hlmLabel for="password" class="block text-sm font-medium text-gray-700">
-              Password
-            </label>
+        <div>
+          <label hlmLabel for="password" class="block text-sm font-semibold text-[var(--navy)]">
+            Password
+          </label>
+          <div class="relative mt-1.5">
             <input
               hlmInput
               id="password"
-              type="password"
+              [type]="showPassword() ? 'text' : 'password'"
               formControlName="password"
               required
               autocomplete="current-password"
-              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+              placeholder="Enter your password"
+              class="block h-10 w-full rounded-xl border border-[var(--line)] bg-white pl-3.5 pr-10 text-sm text-[var(--navy)] transition focus:border-[var(--blue)] focus:outline-none focus:ring-2 focus:ring-[var(--blue)]/20"
             />
-          </div>
-
-          <div class="mt-4 block">
-            <label for="remember_me" class="inline-flex items-center">
-              <input
-                id="remember_me"
-                type="checkbox"
-                formControlName="remember"
-                class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
-              />
-              <span class="ms-2 text-sm text-gray-600">Remember me</span>
-            </label>
-          </div>
-
-          <div class="mt-4 flex items-center justify-end">
             <button
-              hlmBtn
-              type="submit"
-              [disabled]="submitting()"
-              class="inline-flex items-center rounded-lg border border-transparent bg-[#1c629e] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#124c7b] focus:bg-[#124c7b]"
+              type="button"
+              (click)="togglePassword()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              class="absolute inset-y-0 right-0 flex items-center px-3 text-[var(--muted-ink)] hover:text-[var(--navy)] cursor-pointer"
             >
-              {{ submitting() ? 'Logging in...' : 'Log in' }}
+              @if (showPassword()) {
+                <svg lucideEyeOff [size]="16" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideEye [size]="16" aria-hidden="true"></svg>
+              }
             </button>
           </div>
-        </form>
-      </div>
+        </div>
 
-      <p class="mt-6 text-center text-xs text-slate-500">
-        <a routerLink="/" class="ui-link">Home</a>
-        <span class="mx-2 text-slate-300">|</span>
-        <a routerLink="/notices" class="ui-link">Notice Board</a>
-        <span class="mx-2 text-slate-300">|</span>
-        <a routerLink="/teachers" class="ui-link">Our Teachers</a>
-      </p>
+        <label for="remember_me" class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input
+            id="remember_me"
+            type="checkbox"
+            formControlName="remember"
+            class="h-4 w-4 rounded border-[var(--line)] text-[var(--blue)] focus:ring-[var(--blue)]"
+          />
+          <span class="text-sm text-[var(--muted-ink)]">Remember me</span>
+        </label>
+
+        <button
+          hlmBtn
+          type="submit"
+          [disabled]="submitting()"
+          class="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[var(--blue)] px-4 text-sm font-bold text-white transition hover:bg-[var(--blue-deep)] focus:bg-[var(--blue-deep)] disabled:opacity-60 cursor-pointer"
+        >
+          {{ submitting() ? 'Signing in...' : 'Sign in' }}
+        </button>
+      </form>
     </div>
-  </main>
-</div>
+
+    <p class="mt-5 text-center text-xs text-[var(--muted-ink)]">
+      <a routerLink="/" class="hover:text-[var(--blue)] transition-colors">Back to Home</a>
+    </p>
+  </div>
+</main>

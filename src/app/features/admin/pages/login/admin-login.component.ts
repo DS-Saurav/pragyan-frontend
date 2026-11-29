@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucideCheckCircle2 } from '@lucide/angular';
+import { LucideEye, LucideEyeOff } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
@@ -17,7 +17,8 @@ import { AdminDataService } from '../../services/admin-data.service';
     HlmButton,
     HlmInput,
     HlmLabel,
-    LucideCheckCircle2,
+    LucideEye,
+    LucideEyeOff,
   ],
   templateUrl: './admin-login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +32,7 @@ export class AdminLoginComponent {
   protected readonly schoolName = this.data.settings().schoolName;
   protected readonly currentYear = new Date().getFullYear();
   protected readonly submitting = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -43,6 +45,10 @@ export class AdminLoginComponent {
     if (this.auth.isAuthenticated()) {
       void this.router.navigate(['/admin/dashboard']);
     }
+  }
+
+  protected togglePassword(): void {
+    this.showPassword.update((v) => !v);
   }
 
   protected onSubmit(): void {
