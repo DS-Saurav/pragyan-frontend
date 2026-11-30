@@ -151,12 +151,7 @@
       }
       <a
         routerLink="/admissions"
-        [class]="
-          'group inline-flex w-fit justify-center items-center gap-2 px-4 py-2.5 rounded-full font-semibold text-[13px] leading-none whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ' +
-          (isHeroOverlay()
-            ? 'text-[var(--navy)] bg-[var(--gold)] shadow-[0_6px_18px_rgba(0,0,0,0.22)] hover:bg-[#ffe46b]'
-            : 'text-white bg-gradient-to-r from-[var(--blue)] to-[var(--blue-deep)] shadow-[0_4px_14px_rgba(28,98,158,0.25)] hover:shadow-[0_6px_18px_rgba(18,76,123,0.35)]')
-        "
+        class="group inline-flex w-fit justify-center items-center gap-2 px-4 py-2.5 rounded-full font-semibold text-[13px] leading-none whitespace-nowrap text-white bg-gradient-to-r from-[var(--blue)] to-[var(--blue-deep)] shadow-[0_4px_14px_rgba(28,98,158,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(18,76,123,0.35)] active:scale-[0.98]"
       >
         <svg class="shrink-0" lucideGraduationCap [size]="16"></svg>
         Admission Inquiry

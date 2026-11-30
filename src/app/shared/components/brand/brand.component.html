@@ -24,11 +24,17 @@
     </strong>
     <small
       [class]="
-        'block truncate in-[.site-footer]:text-[#ccd9ef] text-[7px] min-[380px]:text-[7.5px] sm:text-[8.5px] leading-none font-bold tracking-[0.03em] sm:tracking-[0.045em] uppercase transition-colors duration-300 ' +
+        'flex items-center gap-1 truncate in-[.site-footer]:text-[#ccd9ef] text-[7px] min-[380px]:text-[7.5px] sm:text-[8.5px] leading-none font-bold tracking-[0.03em] sm:tracking-[0.045em] uppercase transition-colors duration-300 ' +
         (inverted() ? 'text-white/80' : 'text-[var(--blue-deep)]')
       "
     >
-      International School Award 2020-23
+      <img
+        src="/assets/images/int-school-award.png"
+        alt=""
+        aria-hidden="true"
+        class="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 object-contain"
+      />
+      <span class="truncate">International School Award 2020-23</span>
     </small>
   </span>
 </a>

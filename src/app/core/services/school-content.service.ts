@@ -134,7 +134,7 @@ export class SchoolContentService {
         },
         {
           to: '/teachers',
-          title: 'Teachers',
+          title: 'Our Team',
           description: 'Meet the dedicated educators guiding our students every day.',
           icon: LucideUsersRound,
         },
@@ -182,8 +182,24 @@ export class SchoolContentService {
       ],
     },
     {
-      to: '/teachers',
-      title: 'Our Team',
+      to: '/activities',
+      title: 'Student Life',
+      children: [
+        {
+          to: '/activities',
+          title: 'Student Life Overview',
+          description:
+            'Explore sports, arts, clubs, outdoor learning and daily student experiences.',
+          icon: LucideVolleyball,
+        },
+        {
+          to: '/achievements',
+          title: 'Achievements',
+          description:
+            'Celebrating student milestones in academics, sports, creativity and competitions.',
+          icon: LucideTrophy,
+        },
+      ],
     },
     { to: '/gallery', title: 'Gallery' },
     { to: '/events', title: 'Notices & Events' },
